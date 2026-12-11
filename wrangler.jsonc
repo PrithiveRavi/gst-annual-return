@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gst-annual-return",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "gst-annual-return", "database_id": "bfe7bad7-899d-497c-93b2-76928a1073f4" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "gst-annual-return-files" }],
+  "routes": [{ "pattern": "gst.taxchennai.org", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

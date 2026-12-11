@@ -1,0 +1,1421 @@
+{
+"sections": {
+"IN_Adjustments": [
+{
+"title": "Input 8 - Adjustments & disclosures for GSTR-9",
+"fields": [],
+"rows": []
+},
+{
+"title": "Part III - ITC items not derivable from returns",
+"fields": [
+"CGST",
+"SGST/UTGST",
+"IGST",
+"Cess"
+],
+"rows": [
+{
+"key": "6A1",
+"label": "6A1 ITC of preceding FY availed in this FY's 3B (Apr-Oct, filed by 30-Nov) - incl. reclaims of non-r.37/37A reversals of earlier years"
+},
+{
+"key": "6H",
+"label": "6H ITC reclaimed in the FY (FY 2024-25 onwards: only the reclaimed portion; first availment stays in 6B). Include r.37/37A reclaims of earlier years"
+},
+{
+"key": "6K",
+"label": "6K Transition credit through TRAN-I"
+},
+{
+"key": "6L",
+"label": "6L Transition credit through TRAN-II"
+},
+{
+"key": "6M",
+"label": "6M ITC availed through ITC-01 / ITC-02 / ITC-02A"
+},
+{
+"key": "7A",
+"label": "7A Reversal - Rule 37 (non-payment within 180 days)"
+},
+{
+"key": "7A1",
+"label": "7A1 Reversal - Rule 37A (supplier did not file 3B)"
+},
+{
+"key": "7A2",
+"label": "7A2 Reversal - Rule 38 (banking company)"
+},
+{
+"key": "7B",
+"label": "7B Reversal - Rule 39 (ISD)"
+},
+{
+"key": "7C",
+"label": "7C Reversal - Rule 42 (common inputs/services)"
+},
+{
+"key": "7D",
+"label": "7D Reversal - Rule 43 (common capital goods)"
+},
+{
+"key": "7E",
+"label": "7E Reversal - Section 17(5) (only if availed in 4A and reversed)"
+},
+{
+"key": "7F",
+"label": "7F Reversal of TRAN-I credit"
+},
+{
+"key": "7G",
+"label": "7G Reversal of TRAN-II credit"
+},
+{
+"key": "7H",
+"label": "7H Other reversals (ITC-03 etc.) - specify in remarks"
+},
+{
+"key": "8C_ovr",
+"label": "8C OVERRIDE - ITC of this FY availed in next FY (blank = IN_Books_ITC 'NEXTFY', DOM)"
+},
+{
+"key": "8E",
+"label": "8E ITC available but not availed"
+},
+{
+"key": "8F",
+"label": "8F ITC available but ineligible"
+},
+{
+"key": "8G_ovr",
+"label": "8G OVERRIDE - IGST paid on imports incl. SEZ (blank = 2B IMPG + IMPGSEZ); use IGST & Cess columns"
+},
+{
+"key": "8H1",
+"label": "8H1 Out of 8G, import IGST availed in NEXT FY (use IGST & Cess columns)"
+}
+],
+"fkeys": [
+"cgst",
+"sgst",
+"igst",
+"cess"
+]
+},
+{
+"title": "Table 9 - penalty and other amounts",
+"fields": [
+"Payable",
+"Paid (cash)"
+],
+"rows": [
+{
+"key": "9_pen",
+"label": "Penalty"
+},
+{
+"key": "9_oth",
+"label": "Other"
+}
+],
+"fkeys": [
+"payable",
+"paid_cash"
+]
+},
+{
+"title": "Part V - transactions of the FY declared in next FY (Apr-Oct, filed by 30-Nov)",
+"fields": [
+"Taxable value",
+"CGST",
+"SGST/UTGST",
+"IGST",
+"Cess"
+],
+"rows": [
+{
+"key": "10",
+"label": "10 Supplies / tax declared through invoices, debit notes, amendments (+)"
+},
+{
+"key": "11",
+"label": "11 Supplies / tax reduced through amendments, credit notes (-) - enter positive"
+},
+{
+"key": "12",
+"label": "12 Reversal of ITC of this FY in the next FY"
+},
+{
+"key": "13",
+"label": "13 ITC of this FY availed in the next FY"
+}
+],
+"fkeys": [
+"taxable",
+"cgst",
+"sgst",
+"igst",
+"cess"
+]
+},
+{
+"title": "Table 14 - differential tax paid on account of 10 & 11",
+"fields": [
+"Payable",
+"Paid"
+],
+"rows": [
+{
+"key": "14_igst",
+"label": "Integrated tax"
+},
+{
+"key": "14_cgst",
+"label": "Central tax"
+},
+{
+"key": "14_sgst",
+"label": "State/UT tax"
+},
+{
+"key": "14_cess",
+"label": "Cess"
+},
+{
+"key": "14_int",
+"label": "Interest"
+}
+],
+"fkeys": [
+"payable",
+"paid"
+]
+},
+{
+"title": "Table 15 - demands and refunds (optional for FY 2024-25)",
+"fields": [
+"CGST",
+"SGST/UTGST",
+"IGST",
+"Cess",
+"Interest",
+"Penalty",
+"Late fee / others"
+],
+"rows": [
+{
+"key": "15A",
+"label": "15A Total refund claimed"
+},
+{
+"key": "15B",
+"label": "15B Total refund sanctioned"
+},
+{
+"key": "15C",
+"label": "15C Total refund rejected"
+},
+{
+"key": "15D",
+"label": "15D Total refund pending"
+},
+{
+"key": "15E",
+"label": "15E Total demand of taxes"
+},
+{
+"key": "15F",
+"label": "15F Taxes paid against 15E"
+},
+{
+"key": "15G",
+"label": "15G Demands pending out of 15E"
+}
+],
+"fkeys": [
+"cgst",
+"sgst",
+"igst",
+"cess",
+"interest",
+"penalty",
+"latefee"
+]
+},
+{
+"title": "Table 16 - composition, deemed supply, approval basis (optional)",
+"fields": [
+"Taxable value",
+"CGST",
+"SGST/UTGST",
+"IGST",
+"Cess"
+],
+"rows": [
+{
+"key": "16A",
+"label": "16A Supplies received from composition taxpayers"
+},
+{
+"key": "16B",
+"label": "16B Deemed supply u/s 143 (job work)"
+},
+{
+"key": "16C",
+"label": "16C Goods sent on approval basis but not returned"
+}
+],
+"fkeys": [
+"taxable",
+"cgst",
+"sgst",
+"igst",
+"cess"
+]
+},
+{
+"title": "Table 19 - late fee payable and paid (GSTR-9)",
+"fields": [
+"Payable",
+"Paid"
+],
+"rows": [
+{
+"key": "19A",
+"label": "19A Central tax"
+},
+{
+"key": "19B",
+"label": "19B State tax"
+}
+],
+"fkeys": [
+"payable",
+"paid"
+]
+},
+{
+"title": "Remarks / basis for 7H and overrides:",
+"fields": [],
+"rows": []
+}
+],
+"IN_Financials": [
+{
+"title": "Input 9 - Audited financials & GSTR-9C inputs",
+"fields": [],
+"rows": []
+},
+{
+"title": "Turnover per audited financial statements (working for 9C Table 5A)",
+"fields": [
+"Amount (Rs.)"
+],
+"rows": [
+{
+"key": "rev_ops",
+"label": "Revenue from operations (net of GST) as per audited P&L"
+},
+{
+"key": "add_supply",
+"label": "Add: other income that is a supply (scrap, sale of fixed assets, rent, commission etc.)"
+},
+{
+"key": "less_nonsupply",
+"label": "Less: items in revenue that are not supplies (interest, dividend, subsidy, etc.)"
+},
+{
+"key": "less_other_gstin",
+"label": "Less: turnover of other GSTINs / states under the same PAN"
+}
+],
+"fkeys": [
+"amount"
+]
+},
+{
+"title": "9C Table 5 - adjustments to audited turnover",
+"fields": [
+"Amount (Rs.)"
+],
+"rows": [
+{
+"key": "5B",
+"label": "5B (+) Unbilled revenue at the beginning of FY"
+},
+{
+"key": "5C",
+"label": "5C (+) Unadjusted advances at the end of FY"
+},
+{
+"key": "5D",
+"label": "5D (+) Deemed supply under Schedule I"
+},
+{
+"key": "5E",
+"label": "5E (-) Credit notes issued after FY-end but reflected in annual return"
+},
+{
+"key": "5F",
+"label": "5F (+) Trade discounts in AFS not permissible under GST"
+},
+{
+"key": "5G",
+"label": "5G (-) Turnover Apr-Jun 2017 (NA)"
+},
+{
+"key": "5H",
+"label": "5H (-) Unbilled revenue at the end of FY"
+},
+{
+"key": "5I",
+"label": "5I (-) Unadjusted advances at the beginning of FY"
+},
+{
+"key": "5J",
+"label": "5J (+) Credit notes in AFS not permissible under GST"
+},
+{
+"key": "5K",
+"label": "5K (-) Supply of goods by SEZ units to DTA"
+},
+{
+"key": "5L",
+"label": "5L (-) Turnover under composition scheme"
+},
+{
+"key": "5M",
+"label": "5M (+/-) Adjustments under s.15 and rules"
+},
+{
+"key": "5N",
+"label": "5N (+/-) Foreign exchange fluctuation"
+},
+{
+"key": "5O",
+"label": "5O (+/-) Other adjustments not listed above"
+}
+],
+"fkeys": [
+"amount"
+]
+},
+{
+"title": "9C Table 12 - ITC as per books",
+"fields": [
+"Amount (Rs.)"
+],
+"rows": [
+{
+"key": "12A",
+"label": "12A ITC availed as per audited financial statements / books for the State"
+},
+{
+"key": "12B",
+"label": "12B (+) ITC booked in earlier FYs claimed in current FY"
+},
+{
+"key": "12C",
+"label": "12C (-) ITC booked in current FY to be claimed in subsequent FYs"
+}
+],
+"fkeys": [
+"amount"
+]
+},
+{
+"title": "9C Table 14 - ITC on expenses (optional)",
+"fields": [
+"Amount (Rs.)",
+"Total ITC",
+"Eligible ITC availed"
+],
+"rows": [
+{
+"key": "14A",
+"label": "Purchases"
+},
+{
+"key": "14B",
+"label": "Freight / carriage"
+},
+{
+"key": "14C",
+"label": "Power and fuel"
+},
+{
+"key": "14D",
+"label": "Imported goods (incl. from SEZ)"
+},
+{
+"key": "14E",
+"label": "Rent and insurance"
+},
+{
+"key": "14F",
+"label": "Goods lost, stolen, destroyed, written off, gifts, free samples"
+},
+{
+"key": "14G",
+"label": "Royalties"
+},
+{
+"key": "14H",
+"label": "Employees' cost"
+},
+{
+"key": "14I",
+"label": "Conveyance charges"
+},
+{
+"key": "14J",
+"label": "Bank charges"
+},
+{
+"key": "14K",
+"label": "Entertainment charges"
+},
+{
+"key": "14L",
+"label": "Stationery (incl. postage)"
+},
+{
+"key": "14M",
+"label": "Repair and maintenance"
+},
+{
+"key": "14N",
+"label": "Other miscellaneous expenses"
+},
+{
+"key": "14O",
+"label": "Capital goods"
+},
+{
+"key": "14P",
+"label": "Any other expense 1"
+},
+{
+"key": "14Q",
+"label": "Any other expense 2"
+}
+],
+"fkeys": [
+"amount",
+"total_itc",
+"eligible_itc"
+]
+},
+{
+"title": "9C Table 11 - additional amount payable but not paid (reasons in 6, 8, 10)",
+"fields": [
+"Taxable value",
+"CGST",
+"SGST/UTGST",
+"IGST",
+"Cess"
+],
+"rows": [
+{
+"key": "t11_5",
+"label": "5%"
+},
+{
+"key": "t11_6",
+"label": "6%"
+},
+{
+"key": "t11_12",
+"label": "12%"
+},
+{
+"key": "t11_18",
+"label": "18%"
+},
+{
+"key": "t11_28",
+"label": "28%"
+},
+{
+"key": "t11_40",
+"label": "40% (FY 2025-26)"
+},
+{
+"key": "t11_3",
+"label": "3%"
+},
+{
+"key": "t11_025",
+"label": "0.25%"
+},
+{
+"key": "t11_01",
+"label": "0.10%"
+},
+{
+"key": "t11_oth",
+"label": "Others"
+},
+{
+"key": "t11_eco",
+"label": "Supplies where ECO pays u/s 9(5)"
+},
+{
+"key": "t11_int",
+"label": "Interest"
+},
+{
+"key": "t11_lf",
+"label": "Late fee"
+},
+{
+"key": "t11_pen",
+"label": "Penalty"
+},
+{
+"key": "t11_others",
+"label": "Others (specify)"
+}
+],
+"fkeys": [
+"taxable",
+"cgst",
+"sgst",
+"igst",
+"cess"
+]
+},
+{
+"title": "9C Table 16 - tax payable on un-reconciled ITC (reasons in 13, 15)",
+"fields": [
+"Amount (Rs.)"
+],
+"rows": [
+{
+"key": "16_cgst",
+"label": "Central tax"
+},
+{
+"key": "16_sgst",
+"label": "State/UT tax"
+},
+{
+"key": "16_igst",
+"label": "Integrated tax"
+},
+{
+"key": "16_cess",
+"label": "Cess"
+},
+{
+"key": "16_int",
+"label": "Interest"
+},
+{
+"key": "16_pen",
+"label": "Penalty"
+}
+],
+"fkeys": [
+"amount"
+]
+},
+{
+"title": "9C Part V - other additional liability",
+"fields": [
+"Taxable value",
+"CGST",
+"SGST/UTGST",
+"IGST",
+"Cess"
+],
+"rows": [
+{
+"key": "pv_other_supp",
+"label": "Any other amount paid for supplies not included in GSTR-9"
+},
+{
+"key": "pv_refund",
+"label": "Erroneous refund to be paid back"
+},
+{
+"key": "pv_demand",
+"label": "Outstanding demands to be settled"
+},
+{
+"key": "pv_other",
+"label": "Other (specify)"
+}
+],
+"fkeys": [
+"taxable",
+"cgst",
+"sgst",
+"igst",
+"cess"
+]
+},
+{
+"title": "9C Table 17 - late fee payable and paid",
+"fields": [
+"Payable",
+"Paid"
+],
+"rows": [
+{
+"key": "17A",
+"label": "Integrated tax"
+},
+{
+"key": "17B",
+"label": "Central tax"
+},
+{
+"key": "17C",
+"label": "State/UT tax"
+}
+],
+"fkeys": [
+"payable",
+"paid"
+]
+},
+{
+"title": "Reasons for un-reconciled differences (text)",
+"fields": [
+"Text"
+],
+"rows": [
+{
+"key": "r6a",
+"label": "6 Turnover - reason 1"
+},
+{
+"key": "r6b",
+"label": "6 Turnover - reason 2"
+},
+{
+"key": "r6c",
+"label": "6 Turnover - reason 3"
+},
+{
+"key": "r8a",
+"label": "8 Taxable turnover - reason 1"
+},
+{
+"key": "r8b",
+"label": "8 Taxable turnover - reason 2"
+},
+{
+"key": "r8c",
+"label": "8 Taxable turnover - reason 3"
+},
+{
+"key": "r10a",
+"label": "10 Tax paid - reason 1"
+},
+{
+"key": "r10b",
+"label": "10 Tax paid - reason 2"
+},
+{
+"key": "r10c",
+"label": "10 Tax paid - reason 3"
+},
+{
+"key": "r13a",
+"label": "13 ITC - reason 1"
+},
+{
+"key": "r13b",
+"label": "13 ITC - reason 2"
+},
+{
+"key": "r13c",
+"label": "13 ITC - reason 3"
+},
+{
+"key": "r15a",
+"label": "15 ITC on expenses - reason 1"
+},
+{
+"key": "r15b",
+"label": "15 ITC on expenses - reason 2"
+},
+{
+"key": "r15c",
+"label": "15 ITC on expenses - reason 3"
+}
+],
+"fkeys": [
+"text"
+]
+}
+]
+},
+"grids": {
+"IN_GSTR3B": [
+{
+"g": "31a",
+"label": "3.1(a) Outward taxable (other than zero/nil/exempt)",
+"fields": [
+{
+"key": "31a_taxable",
+"label": "Taxable value"
+},
+{
+"key": "31a_igst",
+"label": "IGST"
+},
+{
+"key": "31a_cgst",
+"label": "CGST"
+},
+{
+"key": "31a_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "31a_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "31b",
+"label": "3.1(b) Zero rated (exports & SEZ, with/without tax)",
+"fields": [
+{
+"key": "31b_taxable",
+"label": "Taxable value"
+},
+{
+"key": "31b_igst",
+"label": "IGST"
+},
+{
+"key": "31b_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "31c",
+"label": "3.1(c) Nil rated & exempted",
+"fields": [
+{
+"key": "31c_taxable",
+"label": "Taxable value"
+}
+]
+},
+{
+"g": "31d",
+"label": "3.1(d) Inward supplies liable to RCM",
+"fields": [
+{
+"key": "31d_taxable",
+"label": "Taxable value"
+},
+{
+"key": "31d_igst",
+"label": "IGST"
+},
+{
+"key": "31d_cgst",
+"label": "CGST"
+},
+{
+"key": "31d_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "31d_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "31e",
+"label": "3.1(e) Non-GST outward",
+"fields": [
+{
+"key": "31e_taxable",
+"label": "Taxable value"
+}
+]
+},
+{
+"g": "311i",
+"label": "3.1.1(i) ECO pays u/s 9(5) - ECO reports",
+"fields": [
+{
+"key": "311i_taxable",
+"label": "Taxable value"
+},
+{
+"key": "311i_igst",
+"label": "IGST"
+},
+{
+"key": "311i_cgst",
+"label": "CGST"
+},
+{
+"key": "311i_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "311i_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "311ii",
+"label": "3.1.1(ii) Supplied via ECO u/s 9(5)",
+"fields": [
+{
+"key": "311ii_taxable",
+"label": "Taxable value"
+}
+]
+},
+{
+"g": "4a1",
+"label": "4A(1) Import of goods",
+"fields": [
+{
+"key": "4a1_igst",
+"label": "IGST"
+},
+{
+"key": "4a1_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "4a2",
+"label": "4A(2) Import of services",
+"fields": [
+{
+"key": "4a2_igst",
+"label": "IGST"
+},
+{
+"key": "4a2_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "4a3",
+"label": "4A(3) Inward RCM (other than imports)",
+"fields": [
+{
+"key": "4a3_igst",
+"label": "IGST"
+},
+{
+"key": "4a3_cgst",
+"label": "CGST"
+},
+{
+"key": "4a3_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "4a3_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "4a4",
+"label": "4A(4) From ISD",
+"fields": [
+{
+"key": "4a4_igst",
+"label": "IGST"
+},
+{
+"key": "4a4_cgst",
+"label": "CGST"
+},
+{
+"key": "4a4_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "4a4_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "4a5",
+"label": "4A(5) All other ITC",
+"fields": [
+{
+"key": "4a5_igst",
+"label": "IGST"
+},
+{
+"key": "4a5_cgst",
+"label": "CGST"
+},
+{
+"key": "4a5_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "4a5_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "4b1",
+"label": "4B(1) Reversed - r.38/42/43 & s.17(5)",
+"fields": [
+{
+"key": "4b1_igst",
+"label": "IGST"
+},
+{
+"key": "4b1_cgst",
+"label": "CGST"
+},
+{
+"key": "4b1_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "4b1_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "4b2",
+"label": "4B(2) Reversed - others",
+"fields": [
+{
+"key": "4b2_igst",
+"label": "IGST"
+},
+{
+"key": "4b2_cgst",
+"label": "CGST"
+},
+{
+"key": "4b2_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "4b2_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "4d1",
+"label": "4D(1) ITC reclaimed (reversed earlier in 4B(2))",
+"fields": [
+{
+"key": "4d1_igst",
+"label": "IGST"
+},
+{
+"key": "4d1_cgst",
+"label": "CGST"
+},
+{
+"key": "4d1_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "4d1_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "4d2",
+"label": "4D(2) Ineligible - s.16(4) & POS",
+"fields": [
+{
+"key": "4d2_igst",
+"label": "IGST"
+},
+{
+"key": "4d2_cgst",
+"label": "CGST"
+},
+{
+"key": "4d2_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "4d2_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "pigst",
+"label": "6.1 IGST (payable incl. RCM)",
+"fields": [
+{
+"key": "pigst_payable",
+"label": "Payable"
+},
+{
+"key": "pigst_itc_igst",
+"label": "Paid - IGST ITC"
+},
+{
+"key": "pigst_itc_cgst",
+"label": "Paid - CGST ITC"
+},
+{
+"key": "pigst_itc_sgst",
+"label": "Paid - SGST ITC"
+},
+{
+"key": "pigst_cash",
+"label": "Paid in cash"
+}
+]
+},
+{
+"g": "pcgst",
+"label": "6.1 CGST (payable incl. RCM)",
+"fields": [
+{
+"key": "pcgst_payable",
+"label": "Payable"
+},
+{
+"key": "pcgst_itc_igst",
+"label": "Paid - IGST ITC"
+},
+{
+"key": "pcgst_itc_cgst",
+"label": "Paid - CGST ITC"
+},
+{
+"key": "pcgst_cash",
+"label": "Paid in cash"
+}
+]
+},
+{
+"g": "psgst",
+"label": "6.1 SGST/UTGST (payable incl. RCM)",
+"fields": [
+{
+"key": "psgst_payable",
+"label": "Payable"
+},
+{
+"key": "psgst_itc_igst",
+"label": "Paid - IGST ITC"
+},
+{
+"key": "psgst_itc_sgst",
+"label": "Paid - SGST ITC"
+},
+{
+"key": "psgst_cash",
+"label": "Paid in cash"
+}
+]
+},
+{
+"g": "pcess",
+"label": "6.1 Cess (payable incl. RCM)",
+"fields": [
+{
+"key": "pcess_payable",
+"label": "Payable"
+},
+{
+"key": "pcess_itc_cess",
+"label": "Paid - Cess ITC"
+},
+{
+"key": "pcess_cash",
+"label": "Paid in cash"
+}
+]
+},
+{
+"g": "oth",
+"label": "Interest, late fee, filing",
+"fields": [
+{
+"key": "oth_interest",
+"label": "Interest"
+},
+{
+"key": "oth_latefee",
+"label": "Late fee / others"
+},
+{
+"key": "oth_filed_on",
+"label": "Date filed"
+}
+]
+}
+],
+"IN_GSTR2B": [
+{
+"g": "b2b",
+"label": "B2B + B2BA + ECO (ITC available, forward charge)",
+"fields": [
+{
+"key": "b2b_taxable",
+"label": "Taxable value"
+},
+{
+"key": "b2b_igst",
+"label": "IGST"
+},
+{
+"key": "b2b_cgst",
+"label": "CGST"
+},
+{
+"key": "b2b_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "b2b_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "cdnr",
+"label": "B2B-CDNR + CDNRA (credit notes as NEGATIVE)",
+"fields": [
+{
+"key": "cdnr_taxable",
+"label": "Taxable value"
+},
+{
+"key": "cdnr_igst",
+"label": "IGST"
+},
+{
+"key": "cdnr_cgst",
+"label": "CGST"
+},
+{
+"key": "cdnr_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "cdnr_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "isd",
+"label": "ISD + ISDA",
+"fields": [
+{
+"key": "isd_igst",
+"label": "IGST"
+},
+{
+"key": "isd_cgst",
+"label": "CGST"
+},
+{
+"key": "isd_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "isd_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "impg",
+"label": "IMPG (imports, BoE)",
+"fields": [
+{
+"key": "impg_taxable",
+"label": "Taxable value"
+},
+{
+"key": "impg_igst",
+"label": "IGST"
+},
+{
+"key": "impg_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "impgsez",
+"label": "IMPGSEZ (goods from SEZ)",
+"fields": [
+{
+"key": "impgsez_taxable",
+"label": "Taxable value"
+},
+{
+"key": "impgsez_igst",
+"label": "IGST"
+},
+{
+"key": "impgsez_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "rcm",
+"label": "B2B - reverse charge (info only)",
+"fields": [
+{
+"key": "rcm_taxable",
+"label": "Taxable value"
+},
+{
+"key": "rcm_igst",
+"label": "IGST"
+},
+{
+"key": "rcm_cgst",
+"label": "CGST"
+},
+{
+"key": "rcm_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "rcm_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "na",
+"label": "ITC not available / rejected (info only)",
+"fields": [
+{
+"key": "na_igst",
+"label": "IGST"
+},
+{
+"key": "na_cgst",
+"label": "CGST"
+},
+{
+"key": "na_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "na_cess",
+"label": "Cess"
+}
+]
+}
+],
+"IN_EInv_EWB": [
+{
+"g": "einv",
+"label": "E-invoice (IRN) - net of CN, B2B + exports + SEZ",
+"fields": [
+{
+"key": "einv_taxable",
+"label": "Taxable value"
+},
+{
+"key": "einv_igst",
+"label": "IGST"
+},
+{
+"key": "einv_cgst",
+"label": "CGST"
+},
+{
+"key": "einv_sgst",
+"label": "SGST/UTGST"
+},
+{
+"key": "einv_cess",
+"label": "Cess"
+}
+]
+},
+{
+"g": "ewb",
+"label": "E-way bills generated",
+"fields": [
+{
+"key": "ewb_out_value",
+"label": "Outward EWB value"
+},
+{
+"key": "ewb_in_value",
+"label": "Inward EWB value"
+}
+]
+},
+{
+"g": "tcs",
+"label": "GSTR-8 TCS by e-commerce operators",
+"fields": [
+{
+"key": "tcs_net_value",
+"label": "Net value of supplies"
+},
+{
+"key": "tcs_igst",
+"label": "IGST"
+},
+{
+"key": "tcs_cgst",
+"label": "CGST"
+},
+{
+"key": "tcs_sgst",
+"label": "SGST/UTGST"
+}
+]
+},
+{
+"g": "tds",
+"label": "GSTR-7 TDS deducted by Govt. deductors",
+"fields": [
+{
+"key": "tds_value",
+"label": "Value"
+},
+{
+"key": "tds_igst",
+"label": "IGST"
+},
+{
+"key": "tds_cgst",
+"label": "CGST"
+},
+{
+"key": "tds_sgst",
+"label": "SGST/UTGST"
+}
+]
+}
+]
+}
+}

@@ -1,6 +1,12 @@
+import { demoRequest } from "./demo";
 export class ApiError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+export const DEMO = import.meta.env.VITE_DEMO === "1";
 
 async function req<T>(method: string, path: string, body?: unknown, raw?: { data: BodyInit; type: string }): Promise<T> {
+  if (DEMO) {
+    try { return (await demoRequest(method, path, raw ? raw.data : body)) as T; }
+    catch (e) { throw new ApiError((e as { status?: number }).status || 500, (e as Error).message); }
+  }
   const headers: Record<string, string> = { "X-Requested-With": "gst-app" };
   let b: BodyInit | undefined;
   if (raw) { headers["Content-Type"] = raw.type; b = raw.data; }
@@ -23,6 +29,7 @@ export const api = {
 export type Me = { id: number; username: string; full_name: string | null; role: "admin" | "staff"; must_change: number };
 
 export function download(data: Uint8Array | Blob, name: string, type = "application/octet-stream") {
+  if (DEMO) { const size = data instanceof Blob ? data.size : data.byteLength; window.dispatchEvent(new CustomEvent("gst-note", { detail: `Built ${name} (${Math.round(size / 1024)} KB). Downloads are blocked inside this preview - on gst.taxchennai.org the file saves to your computer.` })); return; }
   const blob = data instanceof Blob ? data : new Blob([data as BlobPart], { type });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);

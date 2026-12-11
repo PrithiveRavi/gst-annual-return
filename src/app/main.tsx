@@ -1,7 +1,8 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
-import { api, Me } from "./api";
+import { api, DEMO, Me } from "./api";
+import { resetDemo } from "./demo";
 import { Login, Setup, ChangePassword } from "./auth";
 import { Clients } from "./clients";
 import { Workspace } from "./workspace";
@@ -13,6 +14,16 @@ function useHash() {
   return h;
 }
 
+if (DEMO) {
+  window.confirm = () => true;
+  window.prompt = (_m?: string, d?: string) => d ?? "";
+  window.alert = (m?: unknown) => { window.dispatchEvent(new CustomEvent("gst-note", { detail: String(m) })); };
+}
+function Note() {
+  const [n, setN] = useState("");
+  useEffect(() => { const f = (e: Event) => { setN((e as CustomEvent).detail); setTimeout(() => setN(""), 9000); }; addEventListener("gst-note", f); return () => removeEventListener("gst-note", f); }, []);
+  return n ? <div className="note" role="status">{n}<button className="x" onClick={() => setN("")}>×</button></div> : null;
+}
 function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [needsSetup, setNeedsSetup] = useState(false);
@@ -46,6 +57,8 @@ function App() {
           <button className="link" onClick={logout}>Sign out</button>
         </nav>
       </header>
+      {DEMO && <div className="demo">Preview with dummy data: everything runs in this page, nothing is sent anywhere. Changes stay in this browser only. <button className="link" onClick={() => { resetDemo(); location.hash = "#/"; location.reload(); }}>Reset preview</button></div>}
+      <Note />
       <main>{page}</main>
     </div>
   );

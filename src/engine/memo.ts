@@ -2,6 +2,7 @@
 import { AlignmentType, BorderStyle, Document, HeadingLevel, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from "docx";
 import { Result } from "./engine";
 import { ClientData } from "./types";
+import { activeAlerts, exposures, SCRUTINY } from "./law";
 
 const inr = (v: number | null | undefined) => (v === null || v === undefined ? "" : new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(Math.round(v)));
 const FONT = "Arial";
@@ -58,9 +59,13 @@ export async function buildMemo(res: Result, d: ClientData, extra: { preparedBy?
       ["Un-reconciled payment (9R, PT1) - all heads", [1, 2, 3, 4].reduce((a, j) => a + Number(c["9R"][j] || 0), 0)],
       ["Un-reconciled ITC (12F, ITC1)", Number(c["12F"][0])],
     ], [6400, 2600]),
-    H("6. Open points for the client"),
+    H("6. Possible assessment by the proper officer"),
+    (() => { const ex = exposures(d, res).filter((e) => e.level !== "ok"); return ex.length ? table(["Table", "Item", "Amount", "Level", "Likely action"], ex.map((e) => [e.table, e.label, e.amount, e.level, SCRUTINY.find((s) => s.table === e.table || (e.table.startsWith("8") && s.table === "8"))?.notice || e.note]), [700, 3300, 1400, 900, 2700]) : P("No exposure above tolerance in the tables the tool checks."); })(),
+    H("7. Law and Council changes applied for this FY"),
+    table(["Change", "Tables", "Source"], activeAlerts(d, res).filter((a) => a.sev === "change" || a.sev === "deadline").map((a) => [a.title + (a.detail ? ` (${a.detail})` : ""), a.tables.filter((x) => x !== "cover").join(", ") || "Return", a.source + (a.verify ? " - confirm" : "")]), [4800, 1600, 2600]),
+    H("8. Open points for the client"),
     ...(extra.openQuestions || "None recorded.").split(/\n+/).map((l) => P(l)),
-    H("7. Filing steps"),
+    H("9. Filing steps"),
     ...["Pay the DRC-03 amount (if any) before filing the annual return.",
       "Open the pre-filled GSTR-9 offline tool in Microsoft Excel on Windows, enable macros, click Validate Sheet and then Generate JSON.",
       "Upload the JSON on the GST portal (Annual Return > GSTR-9 > Prepare offline), preview, and file with DSC/EVC.",

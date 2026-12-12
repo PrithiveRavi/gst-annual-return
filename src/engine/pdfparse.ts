@@ -205,3 +205,70 @@ export function parseGstr1Pdf(lines: PLine[]): Gstr1Pdf {
   warnings.push("GSTR-1 PDF has no HSN-wise detail; use the GSTR-1 JSON or books for Table 17.");
   return { kind: "gstr1", fy: p.fy, month: p.month, gstin: p.gstin, rows, totalLiability, warnings };
 }
+
+// ------------------------------------------------------------------ GSTR-9 (system drafted or filed)
+export interface Gstr9Pdf { kind: "gstr9"; draft: boolean; fy: string; gstin: string; rows: Record<string, { taxable?: number; cgst?: number; sgst?: number; igst?: number; cess?: number }>; t9: Record<string, { payable: number; cash: number; c: number; s: number; i: number; x: number }>; warnings: string[] }
+export function parseGstr9Pdf(lines: PLine[]): Gstr9Pdf {
+  const p = period(lines);
+  let fy = p.fy;
+  for (const l of lines.slice(0, 20)) { const m = /Financial Year\s+(20\d{2}-\d{2})/i.exec(l.text); if (m) fy = m[1]; }
+  const draft = lines.slice(0, 10).some((l) => /System Drafted|For Reference only/i.test(l.text));
+  const rows: Gstr9Pdf["rows"] = {};
+  const t9: Gstr9Pdf["t9"] = {};
+  const warnings: string[] = [];
+  let table = "", cols: { name: string; r: number }[] = [], lastKey = "";
+  const anchor = (l: PLine, re: RegExp, after?: RegExp) => {
+    for (let i = 0; i < l.items.length; i++) if (re.test(l.items[i].s)) { if (after) { const j = l.items.slice(i + 1).find((x) => after.test(x.s)); return j ? j.r : l.items[i].r; } return l.items[i].r; }
+    return undefined;
+  };
+  const T9KEY: Record<string, string> = { A: "9_igst", B: "9_cgst", C: "9_sgst", D: "9_cess", E: "9_int", F: "9_lf", G: "9_pen", H: "9_oth" };
+  for (let li = 0; li < lines.length; li++) {
+    const l = lines[li], t = l.text;
+    const tm = /^(4|5|6|7|8|10|11|12|13|14|15|16|17|18|19)\s+(Details|Other|Supplies|Reversal|ITC|Differential|Particulars|Information|HSN|Late)/.exec(t);
+    if (tm) { table = tm[1]; continue; }
+    if (/^9\s+Description/.test(t) || /^Pt\.?\s*IV/.test(t)) table = "9";
+    // column header: Part II/III style
+    if (/\bCentral\b/.test(t) && /Integrated/.test(t) && table !== "9") {
+      const prev = lines[li - 1]?.items || [];
+      const val = [...prev, ...l.items].find((x) => /^Value/.test(x.s)) || [...prev, ...l.items].find((x) => /^Taxable$/.test(x.s));
+      cols = [
+        ...(val ? [{ name: "taxable", r: val.r }] : []),
+        { name: "cgst", r: anchor(l, /^Central$/)! }, { name: "sgst", r: anchor(l, /^State$/, /^UT$/) ?? anchor(l, /^State/)! },
+        { name: "igst", r: anchor(l, /^Integrated$/)! }, { name: "cess", r: anchor(l, /^Cess/)! },
+      ].filter((c) => c.r !== undefined);
+      continue;
+    }
+    if (table === "9" && /\bCentral\b/.test(t) && /Integrated/.test(t)) {
+      const block = lines.slice(Math.max(0, li - 4), li + 1).flatMap((x) => x.items);
+      const pay = block.find((x) => /^Payable$/.test(x.s) && x.x < 300), cash = block.find((x) => /^Cash/.test(x.s));
+      const total = block.filter((x) => /^Paid$/.test(x.s) && x.x > 550).sort((a, b) => a.x - b.x);
+      cols = [{ name: "payable", r: pay?.r ?? 226 }, { name: "cash", r: cash?.r ?? 316 }, { name: "c", r: anchor(l, /^Central$/, /^Tax$/)! }, { name: "s", r: anchor(l, /^State$/, /^UT$/)! }, { name: "i", r: anchor(l, /^Integrated$/)! }, { name: "x", r: anchor(l, /^Cess/)! }, { name: "total", r: total[0]?.r ?? 684 }, { name: "diff", r: total[total.length - 1]?.r ?? 797 }];
+      continue;
+    }
+    if (!table || !cols.length) continue;
+    const first = l.items[0];
+    const keyM = first && first.x < 75 && /^([A-O]\d?)$/.exec(first.s);
+    const typeItem = l.items.find((x) => /^(Inputs|Capital|Input)$/.test(x.s) && x.x > 380 && x.x < 480);
+    if (!keyM && !typeItem) continue;
+    const vals: Record<string, number> = {};
+    for (const it of l.items) {
+      if (!NUM.test(it.s) || it === first) continue;
+      let best = cols[0], dd = Infinity;
+      for (const c of cols) { const x = Math.abs(c.r - it.r); if (x < dd) { dd = x; best = c; } }
+      if (dd < 40) vals[best.name] = toN(it.s);
+    }
+    if (keyM) lastKey = keyM[1];
+    if (!Object.keys(vals).length) continue;
+    if (table === "9") {
+      const k = T9KEY[lastKey];
+      if (k) t9[k] = { payable: vals.payable || 0, cash: vals.cash || 0, c: vals.c || 0, s: vals.s || 0, i: vals.i || 0, x: vals.x || 0 };
+      continue;
+    }
+    const type = typeItem ? { Inputs: "Inputs", Capital: "Capital Goods", Input: "Input Services" }[typeItem.s] : "";
+    const key = `${table}${lastKey}${type ? "_" + type : ""}`;
+    rows[key] = vals as Gstr9Pdf["rows"][string];
+  }
+  if (!Object.keys(rows).length) warnings.push("No GSTR-9 table rows were read - check the PDF.");
+  if (draft) warnings.push("System-drafted GSTR-9 (for reference): Part II from GSTR-1, 6A from 3B, Table 9 from 3B 6.1. Your working may differ where books are the basis.");
+  return { kind: "gstr9", draft, fy, gstin: p.gstin, rows, t9, warnings };
+}

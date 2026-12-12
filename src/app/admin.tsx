@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api, fmtTime, Me } from "./api";
+import { strFromU8, unzipSync } from "fflate";
 
 type U = { id: number; username: string; full_name: string | null; role: string; active: number; must_change: number; created_at: number; locked_until: number | null };
 export function Users({ me }: { me: Me }) {
@@ -47,9 +48,23 @@ export function Settings({ me }: { me: Me }) {
   const up = (kind: string) => async (ev: React.ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files?.[0]; ev.target.value = "";
     if (!f) return;
-    const version = prompt("Version label (e.g. v2.2 / Aug 2026):", "") || "";
     setBusy(kind); setE("");
-    try { await api.upload(`/assets/${kind}?name=${encodeURIComponent(f.name)}&version=${encodeURIComponent(version)}`, f); load(); } catch (x) { setE((x as Error).message); } finally { setBusy(""); }
+    try {
+      let name = f.name, body: Blob = f, ver = "";
+      if (/\.zip$/i.test(f.name)) {
+        // GSTN tools come as a ZIP: take the workbook out and read the version from ReleaseNotes
+        const files = unzipSync(new Uint8Array(await f.arrayBuffer()));
+        const wbName = Object.keys(files).find((n) => (kind === "template" ? /\.xlsx$/i : /\.xlsm$/i).test(n) && !/__MACOSX/.test(n));
+        if (!wbName) throw new Error(`No ${kind === "template" ? ".xlsx" : ".xlsm"} file found in ${f.name}`);
+        name = wbName.split("/").pop()!;
+        body = new Blob([files[wbName] as BlobPart]);
+        const rn = Object.keys(files).find((n) => /release ?notes/i.test(n));
+        if (rn) ver = /Release\s+([\d.]+)\s*\(([^)]+)\)/i.exec(strFromU8(files[rn]))?.slice(1).join(" of ") || "";
+      }
+      const version = prompt("Version label (e.g. v2.2 / Aug 2026):", ver ? `v${ver}` : "") || ver;
+      await api.upload(`/assets/${kind}?name=${encodeURIComponent(name)}&version=${encodeURIComponent(version)}`, body);
+      load();
+    } catch (x) { setE((x as Error).message); } finally { setBusy(""); }
   };
   return (
     <div>
@@ -57,11 +72,11 @@ export function Settings({ me }: { me: Me }) {
       {e && <div className="error">{e}</div>}
       <section className="block">
         <h3>Templates and GSTN offline tools</h3>
-        <p className="muted small">When GSTN releases a new GSTR-9 / 9C offline tool, an admin uploads it here (download it from gst.gov.in → Downloads → Offline Tools). Every user's export then uses the new version.</p>
+        <p className="muted small">When GSTN releases a new GSTR-9 / 9C offline tool, an admin uploads it here - the ZIP as downloaded from gst.gov.in → Downloads → Offline Tools, or the .xlsm inside it. Every user's export then uses the new version.</p>
         <table className="grid"><thead><tr><th className="l">File</th><th className="l">Current</th><th>Version</th><th>Uploaded</th><th /></tr></thead>
           <tbody>{KINDS.map(([k, label, acc]) => { const a = assets.find((x) => x.kind === k); return (
             <tr key={k}><td className="l">{label}</td><td className="l">{a?.filename || <span className="rev">not uploaded</span>}</td><td>{a?.version}</td><td>{fmtTime(a?.uploaded_at)}</td>
-              <td>{me.role === "admin" ? <label className="btn">{busy === k ? "Uploading…" : "Upload new"}<input type="file" accept={acc} hidden onChange={up(k)} /></label> : null}</td></tr>); })}</tbody></table>
+              <td>{me.role === "admin" ? <label className="btn">{busy === k ? "Uploading…" : "Upload new"}<input type="file" accept={acc + ",.zip"} hidden onChange={up(k)} /></label> : null}</td></tr>); })}</tbody></table>
       </section>
       {me.role === "admin" && <section className="block"><h3>Activity log (latest 300)</h3>
         <div className="scroll tall"><table className="grid small"><thead><tr><th>When</th><th>User</th><th>Action</th><th className="l">Detail</th></tr></thead>

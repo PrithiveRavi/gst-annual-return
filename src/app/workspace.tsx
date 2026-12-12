@@ -7,11 +7,13 @@ import { buildMemo } from "../engine/memo";
 import { guessMap, match2B, parse2B, parseGstr1Json, parseGstr3bJson, readTables, registerToItc, registerToSales, PurchMap, Table } from "../engine/importers";
 import { api, download, fmtTime, inr, Me } from "./api";
 import { detectAll, Detected, KIND_LABEL } from "../engine/smart";
+import { activeAlerts, exposures } from "../engine/law";
+import { AlertsTab } from "./alerts";
 import { GridEditor, KeyedEditor, LongEditor } from "./editors";
 import { Gstr9cView, Gstr9View, ReconView } from "./views";
 
 type Client = { id: number; name: string; gstin: string | null; legal_name: string | null; trade_name: string | null; state: string | null };
-const TABS = ["Setup", "Import", "Edit data", "Recon", "GSTR-9", "GSTR-9C", "Review & DRC-03", "2B matching", "Downloads & files"] as const;
+const TABS = ["Setup", "Import", "Edit data", "Recon", "GSTR-9", "GSTR-9C", "Review & DRC-03", "Alerts & officer view", "2B matching", "Downloads & files"] as const;
 type Tab = (typeof TABS)[number];
 const STATUSES = ["In progress", "Review", "Ready to file", "Filed"];
 
@@ -62,6 +64,7 @@ export function Workspace({ clientId, fy, me }: { clientId: number; fy: string; 
         <div><a href="#/" className="muted small">← Clients</a><h2>{client.name} <span className="muted">· FY {fy}</span></h2><div className="muted small mono">{client.gstin}</div></div>
         <div className="spacer" />
         {res && <div className={"badge " + (res.reviewCount ? "rev" : "ok")}>{res.reviewCount ? `${res.reviewCount} checks to review` : "All checks OK"}</div>}
+        {res && (() => { const h = exposures(data, res).filter((e) => e.level === "high").length; return h ? <button className="badge rev link" onClick={() => setTab("Alerts & officer view")}>{h} high scrutiny exposures</button> : null; })()}
         <select value={status} onChange={(e) => { setStatus(e.target.value); setDirty(true); }}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
         <button className="primary" disabled={saving} onClick={() => save()}>{saving ? "Saving…" : dirty ? "Save changes" : "Save"}</button>
         {msg && <span className="ok small">{msg}</span>}
@@ -73,8 +76,9 @@ export function Workspace({ clientId, fy, me }: { clientId: number; fy: string; 
       {tab === "Import" && <ImportTab d={data} upd={(f) => { upd(f); setDirty(true); }} clientId={clientId} fy={fy} />}
       {tab === "Edit data" && <EditTab d={data} upd={(f) => { upd(f); setDirty(true); }} />}
       {tab === "Recon" && res && <ReconTab res={res} />}
-      {tab === "GSTR-9" && res && <Gstr9View res={res} />}
-      {tab === "GSTR-9C" && res && <Gstr9cView res={res} />}
+      {tab === "GSTR-9" && res && <Gstr9View res={res} d={data} alerts={activeAlerts(data, res)} />}
+      {tab === "GSTR-9C" && res && <Gstr9cView res={res} alerts={activeAlerts(data, res)} />}
+      {tab === "Alerts & officer view" && res && <AlertsTab d={data} res={res} />}
       {tab === "Review & DRC-03" && res && <ReviewTab d={data} res={res} upd={(f) => { upd(f); setDirty(true); }} />}
       {tab === "2B matching" && <MatchTab d={data} upd={(f) => { upd(f); setDirty(true); }} />}
       {tab === "Downloads & files" && res && <DownloadTab d={data} res={res} clientId={clientId} fy={fy} me={me} />}

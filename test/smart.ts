@@ -7,7 +7,7 @@ import { emptyData } from "../src/engine/types";
 import { compute } from "../src/engine/engine";
 const pdf = async (b: Uint8Array) => { const doc = await getDocument({ data: b.slice(), disableWorker: true } as never).promise; const pages: RawItem[][] = []; for (let i = 1; i <= doc.numPages; i++) pages.push((await (await doc.getPage(i)).getTextContent()).items as RawItem[]); return toLines(pages); };
 const dir = process.argv[2];
-const files = ["g1.pdf", "g3b.pdf", "g2b.xlsx", "g7.xlsx", "all.zip"].map((n) => ({ name: n, bytes: new Uint8Array(readFileSync(`${dir}/${n}`)) }));
+const files = (process.argv[3] ? process.argv[3].split(",") : ["g1.pdf", "g3b.pdf", "g2b.xlsx", "g7.xlsx", "all.zip"]).map((n) => ({ name: n, bytes: new Uint8Array(readFileSync(`${dir}/${n}`)) }));
 const det = await detectAll(files, "2025-26", pdf);
 for (const d of det) console.log(`[${d.include ? "x" : " "}] ${d.file} -> ${d.kind} (${d.format}) ${d.fy || ""} ${d.months.join(",")}\n     ${d.summary}${d.warnings.length ? "\n     ! " + d.warnings.join("\n     ! ") : ""}`);
 const data = emptyData(); data.cover.fy = "2025-26";

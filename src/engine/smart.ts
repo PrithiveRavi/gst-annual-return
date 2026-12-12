@@ -5,11 +5,11 @@ import { unzipSync } from "fflate";
 import { ClientData, MONTHS, Month, SalesRow } from "./types";
 import { parse2B, parseGstr1Json, parseGstr3bJson, periodOf, readTables, Table, TwoBInvoice } from "./importers";
 import { readTemplate } from "./template";
-import { parseGstr1Pdf, parseGstr3bPdf, PLine } from "./pdfparse";
-import { readXlsx } from "./xlsx";
+import { parseGstr1Pdf, parseGstr3bPdf, parseGstr9Pdf, PLine } from "./pdfparse";
+import { colLet, readXlsx, Sheet } from "./xlsx";
 
-export type Kind = "gstr1" | "gstr3b" | "gstr2b" | "gstr7" | "template" | "register" | "unsupported";
-export const KIND_LABEL: Record<Kind, string> = { gstr1: "GSTR-1", gstr3b: "GSTR-3B", gstr2b: "GSTR-2B", gstr7: "GSTR-7 (TDS)", template: "Recon template", register: "Sales / purchase register", unsupported: "Not recognised" };
+export type Kind = "gstr1" | "gstr3b" | "gstr2b" | "gstr7" | "gstr9" | "gstr8a" | "template" | "register" | "unsupported";
+export const KIND_LABEL: Record<Kind, string> = { gstr1: "GSTR-1", gstr3b: "GSTR-3B", gstr2b: "GSTR-2B", gstr7: "GSTR-7 (TDS)", gstr9: "GSTR-9 (portal)", gstr8a: "GSTR-9 Table 8A", template: "Recon template", register: "Sales / purchase register", unsupported: "Not recognised" };
 export interface Detected {
   id: number; file: string; kind: Kind; format: string;
   fy?: string; months: Month[]; summary: string; warnings: string[]; include: boolean;
@@ -32,6 +32,7 @@ export function expand(name: string, bytes: Uint8Array, depth = 0): { name: stri
 export async function detectAll(files: { name: string; bytes: Uint8Array }[], fy: string, pdf: PdfReader): Promise<Detected[]> {
   const out: Detected[] = [];
   for (const f of files) for (const e of expand(f.name, f.bytes)) {
+    if (e.name.includes(" › ") && /\.(txt|html?|md|ini|log)$/i.test(e.name)) continue; // read-me files inside ZIPs
     try { out.push(...(await detect(e.name, e.bytes, fy, pdf))); }
     catch (x) { out.push({ id: ++seq, file: e.name, kind: "unsupported", format: "?", months: [], summary: "Could not be read", warnings: [(x as Error).message], include: false }); }
   }
@@ -55,6 +56,13 @@ async function detect(name: string, bytes: Uint8Array, fy: string, pdf: PdfReade
       const r = parseGstr3bPdf(lines);
       return [three(base, name, "PDF", r.fy, r.month, r.vals, r.warnings, fy)];
     }
+    if (/Form GSTR-9\b/i.test(head) && !/GSTR-9C/i.test(head)) {
+      const r = parseGstr9Pdf(lines);
+      const d: Detected = { ...base, kind: "gstr9", format: r.draft ? "PDF (system drafted)" : "PDF (filed)", fy: r.fy, months: [], warnings: r.warnings,
+        summary: `${Object.keys(r.rows).length} table rows + Table 9 · 4B taxable ${inr(r.rows["4B"]?.taxable || 0)} · 6A ITC ${inr(["cgst", "sgst", "igst", "cess"].reduce((a, h) => a + ((r.rows["6A"] as Record<string, number> | undefined)?.[h] || 0), 0))} · Table 9 payable ${inr(Object.values(r.t9).slice(0, 4).reduce((a, x) => a + x.payable, 0))}`,
+        apply: (dd) => { dd._portal9 = { kind: r.draft ? "system drafted" : "filed", fy: r.fy, rows: r.rows, t9: r.t9 }; return `${name}: portal GSTR-9 (${r.draft ? "system drafted" : "filed"}) loaded for comparison`; } };
+      return [fyGuard(d, fy)];
+    }
     if (/FORM GSTR-1\b/i.test(head) || /Details of outward supplies/i.test(head)) {
       const r = parseGstr1Pdf(lines);
       return [one(base, "PDF", r.fy, r.month, r.rows, [], r.warnings, fy)];
@@ -76,6 +84,12 @@ async function detect(name: string, bytes: Uint8Array, fy: string, pdf: PdfReade
           apply: (d) => { const { data } = readTemplate(bytes); data.cover.fy = d.cover.fy; Object.assign(d, data, { _twoB: d._twoB, _notes: d._notes }); return `${name}: template loaded`; } }];
       }
     }
+    if (/\.xlsx$/i.test(name)) {
+      const bk = readXlsx(bytes, ["Notes", "Read me", "B2B"]);
+      const notes = [...(bk.byName.Notes?.cells.values() || [])].join(" ");
+      if (/table 8A of GSTR-9/i.test(notes) || /R9_8A/i.test(name)) return [table8A(base, name, bytes, fy)];
+    }
+    if (/\.xlsm$/i.test(name) && /GSTR[-_ ]?9C?.*(Offline|Utility|Tool)/i.test(name)) return [{ ...base, kind: "unsupported", format: "GSTN tool", months: [], include: false, summary: "GSTN offline tool - an admin uploads this under Settings (ZIP or .xlsm)", warnings: [] }];
     const tables = readTables(bytes, name);
     const names = tables.map((t) => t.sheet.toUpperCase().replace(/\s/g, ""));
     if (names.includes("B2B") && (names.some((n) => /READ ?ME/.test(n)) || names.includes("B2B-CDNR"))) return [portal2B(base, name, bytes, fy)];
@@ -228,4 +242,78 @@ function gstr7(base: Omit<Detected, "kind" | "format" | "months" | "summary">, n
   };
   if (!months.length) { d.include = false; d.summary = "No deduction rows found"; }
   return d;
+}
+
+// --------------------------------------------------- portal GSTR-9 Table 8A file (R9_8A_<GSTIN>.xlsx)
+function headerMap(sh: Sheet, r1: number) {
+  const h: string[] = [];
+  let carry = "";
+  for (let c = 1; c <= 40; c++) {
+    const a = sh.cells.get(colLet(c) + r1), b = sh.cells.get(colLet(c) + (r1 + 1));
+    if (typeof a === "string" && a.trim()) carry = a.trim();
+    else if (!b) carry = "";
+    h.push(`${carry}${typeof b === "string" && b.trim() ? " | " + b.trim() : ""}`.toLowerCase());
+  }
+  return h;
+}
+function table8A(base: Omit<Detected, "kind" | "format" | "months" | "summary">, name: string, bytes: Uint8Array, target: string): Detected {
+  const bk = readXlsx(bytes);
+  const warnings: string[] = [];
+  let fy = target, generated = "";
+  const rm = bk.byName["Read me"];
+  if (rm) for (const [ref, v] of rm.cells) {
+    if (v === "Financial Year") fy = String(rm.cells.get("D" + ref.replace(/\D/g, "")) || fy);
+    if (v === "Date of generation") generated = String(rm.cells.get("D" + ref.replace(/\D/g, "")) || "");
+  }
+  const tot = { igst: 0, cgst: 0, sgst: 0, cess: 0 };
+  const parts: Record<string, number> = {};
+  const excluded = new Map<string, { count: number; tax: number }>();
+  const inv: Partial<Record<Month, TwoBInvoice[]>> = {};
+  let docs = 0, nextFy = 0, nextFyDocs = 0;
+  for (const sheet of ["B2B", "B2BA", "B2B-CDNR", "B2B-CDNRA", "ECO", "ECOA"]) {
+    const sh = bk.byName[sheet];
+    if (!sh) continue;
+    let hr = 0;
+    for (let r = 1; r <= 10 && !hr; r++) for (let c = 1; c <= 8; c++) { const v = sh.cells.get(colLet(c) + r); if (typeof v === "string" && /^gstin of (supplier|eco)/i.test(v.trim())) { hr = r; break; } }
+    if (!hr) continue;
+    const h = headerMap(sh, hr);
+    const idx = (re: RegExp) => h.findIndex((x) => re.test(x)) + 1;
+    const actual = ["integrated", "central", "state", "cess"].map((t) => h.findIndex((x) => x.startsWith("actual itc") && x.includes(t)) + 1);
+    const taxc = ["integrated", "central", "state", "cess"].map((t) => h.findIndex((x) => /^tax amount/.test(x) && x.includes(t)) + 1);
+    const cG = idx(/gstin of (supplier|eco)/), cN = idx(/trade\/legal/), cNo = h.findIndex((x) => /(invoice|note|document) (details|number)/.test(x) && /number/.test(x)) + 1, cD = h.findIndex((x) => /(invoice|note|document) (details|date)/.test(x) && /date/.test(x)) + 1,
+      cT = idx(/^taxable value/), cA = idx(/^itc avail/), cR = idx(/^reason/), cP = idx(/^gstr-2b period/), cRC = idx(/reverse charge/), cNT = h.findIndex((x) => /note type/.test(x) && x.includes("|")) + 1 || idx(/^note type/);
+    const isNote = /CDNR/.test(sheet);
+    for (let r = hr + 2; r <= sh.maxRow; r++) {
+      const g = (c: number) => (c > 0 ? sh.cells.get(colLet(c) + r) ?? null : null);
+      const gst = String(g(cG) ?? "").trim();
+      if (!/^[0-9]{2}[A-Z0-9]{13}$/.test(gst)) continue;
+      docs++;
+      const nt = String(g(cNT) ?? "");
+      const sign = isNote && /^C/i.test(nt) ? -1 : 1;
+      const a = actual.map((c) => Number(g(c)) || 0);
+      // credit notes are shown positive in 8A; amendments carry their own sign
+      const signed = a.map((v) => (sheet === "B2B-CDNR" ? sign * v : v));
+      (["igst", "cgst", "sgst", "cess"] as const).forEach((k, i) => (tot[k] += signed[i]));
+      parts[sheet] = (parts[sheet] || 0) + signed.reduce((x, y) => x + y, 0);
+      const full = taxc.map((c) => Number(g(c)) || 0);
+      if (/^no/i.test(String(g(cA) ?? ""))) { const rs = String(g(cR) || "Not available").trim(); const e = excluded.get(rs) || { count: 0, tax: 0 }; e.count++; e.tax += full.reduce((x, y) => x + y, 0); excluded.set(rs, e); }
+      const p = periodOf(g(cP));
+      if (!p) continue;
+      if (p.fy !== fy) { nextFy += signed.reduce((x, y) => x + y, 0); nextFyDocs++; continue; }
+      (inv[p.month] ||= []).push({ gstin: gst, name: String(g(cN) ?? ""), inv_no: String(g(cNo) ?? ""), date: String(g(cD) ?? ""), taxable: (isNote ? sign : 1) * (Number(g(cT)) || 0), igst: (isNote ? sign : 1) * full[0], cgst: (isNote ? sign : 1) * full[1], sgst: (isNote ? sign : 1) * full[2], cess: (isNote ? sign : 1) * full[3], section: sheet, rcm: /^y/i.test(String(g(cRC) ?? "")), available: !/^no/i.test(String(g(cA) ?? "yes")) });
+    }
+  }
+  const total = tot.igst + tot.cgst + tot.sgst + tot.cess;
+  const exList = [...excluded.entries()].map(([reason, v]) => ({ reason, ...v }));
+  if (exList.length) warnings.push(`Not counted in 8A: ${exList.map((e) => `${e.reason} ${e.count} docs (tax ${inr(e.tax)})`).join("; ")}.`);
+  if (nextFyDocs) warnings.push(`${nextFyDocs} documents of FY ${fy} reached GSTR-2B only in the next FY (Apr-Oct), ITC ${inr(nextFy)}: they are in 8A; if availed in next year's 3B show them in 8C and Table 13.`);
+  warnings.push(`Compare the total with the 8A figure on the portal's GSTR-9 screen before relying on it. Credit notes are deducted; amendments taken at their differential value.`);
+  const d: Detected = { ...base, kind: "gstr8a", format: "Portal Excel", fy, months: MONTHS.filter((m) => inv[m]), warnings,
+    summary: `8A ITC ${inr(total)} (IGST ${inr(tot.igst)}, CGST ${inr(tot.cgst)}, SGST ${inr(tot.sgst)}, Cess ${inr(tot.cess)}) from ${docs} documents · ${Object.entries(parts).map(([k, v]) => `${k} ${inr(v)}`).join(", ")}${generated ? ` · generated ${generated}` : ""}`,
+    apply: (dd) => {
+      dd._8a = { ...tot, docs, excluded: exList, nextFyPeriods: nextFy, generated };
+      for (const m of MONTHS) if (inv[m]) (dd._twoB ||= {})[m] = inv[m];
+      return `${name}: Table 8A loaded - 8A now uses the portal figure; invoices kept for matching`;
+    } };
+  return fyGuard(d, target);
 }

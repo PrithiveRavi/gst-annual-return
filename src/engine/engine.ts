@@ -374,7 +374,8 @@ export function compute(d: ClientData): Result {
   for (const [k, l] of t7) add(k, l, hv((h) => adj(k, h)));
   add("7I", "Total ITC reversed (A to H)", hv((h) => t7.reduce((a, [k]) => a + n(get(k)[h]), 0)), { bold: true });
   add("7J", "Net ITC available for utilisation (6O - 7I)", hv((h) => n(get("6O")[h]) - n(get("7I")[h])), { bold: true });
-  add("8A", "ITC as per GSTR-2B (Table 3 Part A I)", hv((h) => g2("b2b_" + h) + g2("cdnr_" + h)));
+  if (d._8a) add("8A", "ITC as per GSTR-2B (Table 3 Part A I)", hv((h) => n(d._8a![h])), { note: "Portal Table 8A file" });
+  else add("8A", "ITC as per GSTR-2B (Table 3 Part A I)", hv((h) => g2("b2b_" + h) + g2("cdnr_" + h)));
   add("8B", "ITC as per 6(B) above", hv((h) => ["6B_Inputs", "6B_Capital Goods", "6B_Input Services"].reduce((a, k) => a + n(get(k)[h]), 0)));
   add("8C", "ITC of the FY availed in next FY (till 30-Nov)", hv((h) => { const o = adjRaw("8C_ovr", h); return !isBlank(o) ? n(o) : iSum(h, { nature: "DOM", claim: "NEXTFY" }); }));
   add("8D", "Difference [A - (B + C)]", hv((h) => n(get("8A")[h]) - (n(get("8B")[h]) + n(get("8C")[h]))), { bold: true });

@@ -42,6 +42,10 @@ export interface ClientData {
   Review_DRC03?: { payment_date?: string; include?: Record<string, string>; rcm_excess?: Partial<Record<Head, number>> };
   /** web tool extras (ignored by the Excel template) */
   _twoB?: Partial<Record<Month, { gstin: string; name: string; inv_no: string; date: string; taxable: number; igst: number; cgst: number; sgst: number; cess: number; section: string; rcm: boolean; available: boolean }[]>>;
+  /** GSTR-9 as shown on the portal (system drafted or filed PDF) */
+  _portal9?: { kind: "system drafted" | "filed"; fy: string; rows: Record<string, { taxable?: number; cgst?: number; sgst?: number; igst?: number; cess?: number }>; t9: Record<string, { payable: number; cash: number; c: number; s: number; i: number; x: number }> };
+  /** Portal Table 8A file (R9_8A): ITC considered for 8A and why documents were excluded */
+  _8a?: { igst: number; cgst: number; sgst: number; cess: number; docs: number; excluded: { reason: string; count: number; tax: number }[]; nextFyPeriods: number; generated?: string };
   _notes?: { obs?: Record<number, string>; open?: string; auditAct?: string };
 }
 

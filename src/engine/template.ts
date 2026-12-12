@@ -12,6 +12,7 @@ const S = MAP.sheets as {
   IN_GSTR3B: GridMap; IN_GSTR2B: GridMap; IN_EInv_EWB: GridMap;
   IN_Adjustments: Record<string, Record<string, string>>; IN_Financials: Record<string, Record<string, string>>;
   R3_TaxPaid: { due_override: Record<string, string> };
+  IN_Portal_GSTR9?: { kind: string; rows: Record<string, Record<string, string>>; t9: Record<string, { payable: string }> };
   Review_DRC03: { payment_date: string; include: Record<string, string>; rcm_excess: Record<string, string> };
 };
 const LONG = ["IN_Books_Sales", "IN_GSTR1", "IN_Books_ITC", "IN_HSN_Out", "IN_HSN_In"] as const;
@@ -73,6 +74,13 @@ export function readTemplate(bytes: Uint8Array): { data: ClientData; warnings: s
     const v = get("R3_TaxPaid", ref);
     if (v !== null) (d.R3_TaxPaid!.due_override as Record<string, string>)[mon] = typeof v === "number" ? excelDate(v) : String(v);
   }
+  const pm = S.IN_Portal_GSTR9;
+  if (pm && book.byName.IN_Portal_GSTR9) {
+    const rows: Record<string, Record<string, number>> = {}, t9: Record<string, { payable: number; cash: number; c: number; s: number; i: number; x: number }> = {};
+    for (const [k, cells] of Object.entries(pm.rows)) for (const [f, ref] of Object.entries(cells)) { const v = get("IN_Portal_GSTR9", ref); if (typeof v === "number") (rows[k] ||= {})[f] = v; }
+    for (const [k, c] of Object.entries(pm.t9)) { const v = get("IN_Portal_GSTR9", c.payable); if (typeof v === "number") t9[k] = { payable: v, cash: 0, c: 0, s: 0, i: 0, x: 0 }; }
+    if (Object.keys(rows).length || Object.keys(t9).length) d._portal9 = { kind: String(get("IN_Portal_GSTR9", pm.kind) || "filed") === "system drafted" ? "system drafted" : "filed", fy: d.cover.fy || "", rows, t9 };
+  }
   const pd = get("Review_DRC03", S.Review_DRC03.payment_date);
   if (pd !== null) d.Review_DRC03!.payment_date = typeof pd === "number" ? excelDate(pd) : String(pd);
   for (const [k, ref] of Object.entries(S.Review_DRC03.include)) { const v = get("Review_DRC03", ref); if (v) d.Review_DRC03!.include![k] = String(v); }
@@ -108,6 +116,15 @@ export function writeTemplate(tpl: Uint8Array, d: ClientData): Uint8Array {
       if (vals !== null && typeof vals === "object") { for (const [f, v] of Object.entries(vals)) if (fields[f]) put(sh, fields[f], v); }
       else put(sh, Object.values(fields)[0], vals);
     }
+  }
+  // portal Table 8A (only when the 8A override is not already entered) and portal GSTR-9
+  const ovr = S.IN_Adjustments["8A_ovr"];
+  if (d._8a && ovr && !(d.IN_Adjustments?.["8A_ovr"])) for (const [f, ref] of Object.entries(ovr)) put("IN_Adjustments", ref, (d._8a as unknown as Record<string, number>)[f] ?? 0);
+  const pm = S.IN_Portal_GSTR9;
+  if (d._portal9 && pm) {
+    put("IN_Portal_GSTR9", pm.kind, d._portal9.kind);
+    for (const [k, vals] of Object.entries(d._portal9.rows)) { const cells = pm.rows[k]; if (cells) for (const [f, v] of Object.entries(vals)) if (cells[f] && v !== undefined) put("IN_Portal_GSTR9", cells[f], v); }
+    for (const [k, v] of Object.entries(d._portal9.t9)) if (pm.t9[k]) put("IN_Portal_GSTR9", pm.t9[k].payable, v.payable);
   }
   for (const [mon, v] of Object.entries(d.R3_TaxPaid?.due_override || {})) if (S.R3_TaxPaid.due_override[mon]) put("R3_TaxPaid", S.R3_TaxPaid.due_override[mon], dateOrStr(v));
   if (d.Review_DRC03?.payment_date) put("Review_DRC03", S.Review_DRC03.payment_date, dateOrStr(d.Review_DRC03.payment_date));

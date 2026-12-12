@@ -368,102 +368,99 @@
     "igst": "E20",
     "cess": "F20"
    },
-   "8C_ovr": {
+   "8A_ovr": {
     "cgst": "C21",
     "sgst": "D21",
     "igst": "E21",
     "cess": "F21"
    },
-   "8E": {
+   "8C_ovr": {
     "cgst": "C22",
     "sgst": "D22",
     "igst": "E22",
     "cess": "F22"
    },
-   "8F": {
+   "8E": {
     "cgst": "C23",
     "sgst": "D23",
     "igst": "E23",
     "cess": "F23"
    },
-   "8G_ovr": {
+   "8F": {
     "cgst": "C24",
     "sgst": "D24",
     "igst": "E24",
     "cess": "F24"
    },
-   "8H1": {
+   "8G_ovr": {
     "cgst": "C25",
     "sgst": "D25",
     "igst": "E25",
     "cess": "F25"
    },
-   "9_pen": {
-    "payable": "C29",
-    "paid_cash": "D29"
+   "8H1": {
+    "cgst": "C26",
+    "sgst": "D26",
+    "igst": "E26",
+    "cess": "F26"
    },
-   "9_oth": {
+   "9_pen": {
     "payable": "C30",
     "paid_cash": "D30"
    },
-   "10": {
-    "taxable": "C34",
-    "cgst": "D34",
-    "sgst": "E34",
-    "igst": "F34",
-    "cess": "G34"
+   "9_oth": {
+    "payable": "C31",
+    "paid_cash": "D31"
    },
-   "11": {
+   "10": {
     "taxable": "C35",
     "cgst": "D35",
     "sgst": "E35",
     "igst": "F35",
     "cess": "G35"
    },
-   "12": {
+   "11": {
     "taxable": "C36",
     "cgst": "D36",
     "sgst": "E36",
     "igst": "F36",
     "cess": "G36"
    },
-   "13": {
+   "12": {
     "taxable": "C37",
     "cgst": "D37",
     "sgst": "E37",
     "igst": "F37",
     "cess": "G37"
    },
-   "14_igst": {
-    "payable": "C41",
-    "paid": "D41"
+   "13": {
+    "taxable": "C38",
+    "cgst": "D38",
+    "sgst": "E38",
+    "igst": "F38",
+    "cess": "G38"
    },
-   "14_cgst": {
+   "14_igst": {
     "payable": "C42",
     "paid": "D42"
    },
-   "14_sgst": {
+   "14_cgst": {
     "payable": "C43",
     "paid": "D43"
    },
-   "14_cess": {
+   "14_sgst": {
     "payable": "C44",
     "paid": "D44"
    },
-   "14_int": {
+   "14_cess": {
     "payable": "C45",
     "paid": "D45"
    },
-   "15A": {
-    "cgst": "C49",
-    "sgst": "D49",
-    "igst": "E49",
-    "cess": "F49",
-    "interest": "G49",
-    "penalty": "H49",
-    "latefee": "I49"
+   "14_int": {
+    "payable": "C46",
+    "paid": "D46"
    },
-   "15B": {
+   "15A": {
     "cgst": "C50",
     "sgst": "D50",
     "igst": "E50",
@@ -472,7 +469,7 @@
     "penalty": "H50",
     "latefee": "I50"
    },
-   "15C": {
+   "15B": {
     "cgst": "C51",
     "sgst": "D51",
     "igst": "E51",
@@ -481,7 +478,7 @@
     "penalty": "H51",
     "latefee": "I51"
    },
-   "15D": {
+   "15C": {
     "cgst": "C52",
     "sgst": "D52",
     "igst": "E52",
@@ -490,7 +487,7 @@
     "penalty": "H52",
     "latefee": "I52"
    },
-   "15E": {
+   "15D": {
     "cgst": "C53",
     "sgst": "D53",
     "igst": "E53",
@@ -499,7 +496,7 @@
     "penalty": "H53",
     "latefee": "I53"
    },
-   "15F": {
+   "15E": {
     "cgst": "C54",
     "sgst": "D54",
     "igst": "E54",
@@ -508,7 +505,7 @@
     "penalty": "H54",
     "latefee": "I54"
    },
-   "15G": {
+   "15F": {
     "cgst": "C55",
     "sgst": "D55",
     "igst": "E55",
@@ -517,37 +514,46 @@
     "penalty": "H55",
     "latefee": "I55"
    },
-   "16A": {
-    "taxable": "C59",
-    "cgst": "D59",
-    "sgst": "E59",
-    "igst": "F59",
-    "cess": "G59"
+   "15G": {
+    "cgst": "C56",
+    "sgst": "D56",
+    "igst": "E56",
+    "cess": "F56",
+    "interest": "G56",
+    "penalty": "H56",
+    "latefee": "I56"
    },
-   "16B": {
+   "16A": {
     "taxable": "C60",
     "cgst": "D60",
     "sgst": "E60",
     "igst": "F60",
     "cess": "G60"
    },
-   "16C": {
+   "16B": {
     "taxable": "C61",
     "cgst": "D61",
     "sgst": "E61",
     "igst": "F61",
     "cess": "G61"
    },
-   "19A": {
-    "payable": "C65",
-    "paid": "D65"
+   "16C": {
+    "taxable": "C62",
+    "cgst": "D62",
+    "sgst": "E62",
+    "igst": "F62",
+    "cess": "G62"
    },
-   "19B": {
+   "19A": {
     "payable": "C66",
     "paid": "D66"
    },
+   "19B": {
+    "payable": "C67",
+    "paid": "D67"
+   },
    "remarks": {
-    "text": "A69"
+    "text": "A70"
    }
   },
   "IN_Financials": {
@@ -939,6 +945,569 @@
     "sgst": "E39",
     "cess": "F39"
    }
+  },
+  "IN_Portal_GSTR9": {
+   "kind": "C3",
+   "rows": {
+    "4A": {
+     "taxable": "C6",
+     "cgst": "D6",
+     "sgst": "E6",
+     "igst": "F6",
+     "cess": "G6"
+    },
+    "4B": {
+     "taxable": "C7",
+     "cgst": "D7",
+     "sgst": "E7",
+     "igst": "F7",
+     "cess": "G7"
+    },
+    "4C": {
+     "taxable": "C8",
+     "cgst": "D8",
+     "sgst": "E8",
+     "igst": "F8",
+     "cess": "G8"
+    },
+    "4D": {
+     "taxable": "C9",
+     "cgst": "D9",
+     "sgst": "E9",
+     "igst": "F9",
+     "cess": "G9"
+    },
+    "4E": {
+     "taxable": "C10",
+     "cgst": "D10",
+     "sgst": "E10",
+     "igst": "F10",
+     "cess": "G10"
+    },
+    "4F": {
+     "taxable": "C11",
+     "cgst": "D11",
+     "sgst": "E11",
+     "igst": "F11",
+     "cess": "G11"
+    },
+    "4G": {
+     "taxable": "C12",
+     "cgst": "D12",
+     "sgst": "E12",
+     "igst": "F12",
+     "cess": "G12"
+    },
+    "4G1": {
+     "taxable": "C13",
+     "cgst": "D13",
+     "sgst": "E13",
+     "igst": "F13",
+     "cess": "G13"
+    },
+    "4I": {
+     "taxable": "C14",
+     "cgst": "D14",
+     "sgst": "E14",
+     "igst": "F14",
+     "cess": "G14"
+    },
+    "4J": {
+     "taxable": "C15",
+     "cgst": "D15",
+     "sgst": "E15",
+     "igst": "F15",
+     "cess": "G15"
+    },
+    "4K": {
+     "taxable": "C16",
+     "cgst": "D16",
+     "sgst": "E16",
+     "igst": "F16",
+     "cess": "G16"
+    },
+    "4L": {
+     "taxable": "C17",
+     "cgst": "D17",
+     "sgst": "E17",
+     "igst": "F17",
+     "cess": "G17"
+    },
+    "4N": {
+     "taxable": "C18",
+     "cgst": "D18",
+     "sgst": "E18",
+     "igst": "F18",
+     "cess": "G18"
+    },
+    "5A": {
+     "taxable": "C19",
+     "cgst": "D19",
+     "sgst": "E19",
+     "igst": "F19",
+     "cess": "G19"
+    },
+    "5B": {
+     "taxable": "C20",
+     "cgst": "D20",
+     "sgst": "E20",
+     "igst": "F20",
+     "cess": "G20"
+    },
+    "5C": {
+     "taxable": "C21",
+     "cgst": "D21",
+     "sgst": "E21",
+     "igst": "F21",
+     "cess": "G21"
+    },
+    "5C1": {
+     "taxable": "C22",
+     "cgst": "D22",
+     "sgst": "E22",
+     "igst": "F22",
+     "cess": "G22"
+    },
+    "5D": {
+     "taxable": "C23",
+     "cgst": "D23",
+     "sgst": "E23",
+     "igst": "F23",
+     "cess": "G23"
+    },
+    "5E": {
+     "taxable": "C24",
+     "cgst": "D24",
+     "sgst": "E24",
+     "igst": "F24",
+     "cess": "G24"
+    },
+    "5F": {
+     "taxable": "C25",
+     "cgst": "D25",
+     "sgst": "E25",
+     "igst": "F25",
+     "cess": "G25"
+    },
+    "5H": {
+     "taxable": "C26",
+     "cgst": "D26",
+     "sgst": "E26",
+     "igst": "F26",
+     "cess": "G26"
+    },
+    "5I": {
+     "taxable": "C27",
+     "cgst": "D27",
+     "sgst": "E27",
+     "igst": "F27",
+     "cess": "G27"
+    },
+    "5J": {
+     "taxable": "C28",
+     "cgst": "D28",
+     "sgst": "E28",
+     "igst": "F28",
+     "cess": "G28"
+    },
+    "5K": {
+     "taxable": "C29",
+     "cgst": "D29",
+     "sgst": "E29",
+     "igst": "F29",
+     "cess": "G29"
+    },
+    "5N": {
+     "taxable": "C30",
+     "cgst": "D30",
+     "sgst": "E30",
+     "igst": "F30",
+     "cess": "G30"
+    },
+    "6A": {
+     "taxable": "C31",
+     "cgst": "D31",
+     "sgst": "E31",
+     "igst": "F31",
+     "cess": "G31"
+    },
+    "6A1": {
+     "taxable": "C32",
+     "cgst": "D32",
+     "sgst": "E32",
+     "igst": "F32",
+     "cess": "G32"
+    },
+    "6A2": {
+     "taxable": "C33",
+     "cgst": "D33",
+     "sgst": "E33",
+     "igst": "F33",
+     "cess": "G33"
+    },
+    "6B_Inputs": {
+     "taxable": "C34",
+     "cgst": "D34",
+     "sgst": "E34",
+     "igst": "F34",
+     "cess": "G34"
+    },
+    "6B_Capital Goods": {
+     "taxable": "C35",
+     "cgst": "D35",
+     "sgst": "E35",
+     "igst": "F35",
+     "cess": "G35"
+    },
+    "6B_Input Services": {
+     "taxable": "C36",
+     "cgst": "D36",
+     "sgst": "E36",
+     "igst": "F36",
+     "cess": "G36"
+    },
+    "6C_Inputs": {
+     "taxable": "C37",
+     "cgst": "D37",
+     "sgst": "E37",
+     "igst": "F37",
+     "cess": "G37"
+    },
+    "6C_Capital Goods": {
+     "taxable": "C38",
+     "cgst": "D38",
+     "sgst": "E38",
+     "igst": "F38",
+     "cess": "G38"
+    },
+    "6C_Input Services": {
+     "taxable": "C39",
+     "cgst": "D39",
+     "sgst": "E39",
+     "igst": "F39",
+     "cess": "G39"
+    },
+    "6D_Inputs": {
+     "taxable": "C40",
+     "cgst": "D40",
+     "sgst": "E40",
+     "igst": "F40",
+     "cess": "G40"
+    },
+    "6D_Capital Goods": {
+     "taxable": "C41",
+     "cgst": "D41",
+     "sgst": "E41",
+     "igst": "F41",
+     "cess": "G41"
+    },
+    "6D_Input Services": {
+     "taxable": "C42",
+     "cgst": "D42",
+     "sgst": "E42",
+     "igst": "F42",
+     "cess": "G42"
+    },
+    "6E_Inputs": {
+     "taxable": "C43",
+     "cgst": "D43",
+     "sgst": "E43",
+     "igst": "F43",
+     "cess": "G43"
+    },
+    "6E_Capital Goods": {
+     "taxable": "C44",
+     "cgst": "D44",
+     "sgst": "E44",
+     "igst": "F44",
+     "cess": "G44"
+    },
+    "6F": {
+     "taxable": "C45",
+     "cgst": "D45",
+     "sgst": "E45",
+     "igst": "F45",
+     "cess": "G45"
+    },
+    "6G": {
+     "taxable": "C46",
+     "cgst": "D46",
+     "sgst": "E46",
+     "igst": "F46",
+     "cess": "G46"
+    },
+    "6H": {
+     "taxable": "C47",
+     "cgst": "D47",
+     "sgst": "E47",
+     "igst": "F47",
+     "cess": "G47"
+    },
+    "6I": {
+     "taxable": "C48",
+     "cgst": "D48",
+     "sgst": "E48",
+     "igst": "F48",
+     "cess": "G48"
+    },
+    "6J": {
+     "taxable": "C49",
+     "cgst": "D49",
+     "sgst": "E49",
+     "igst": "F49",
+     "cess": "G49"
+    },
+    "6K": {
+     "taxable": "C50",
+     "cgst": "D50",
+     "sgst": "E50",
+     "igst": "F50",
+     "cess": "G50"
+    },
+    "6L": {
+     "taxable": "C51",
+     "cgst": "D51",
+     "sgst": "E51",
+     "igst": "F51",
+     "cess": "G51"
+    },
+    "6M": {
+     "taxable": "C52",
+     "cgst": "D52",
+     "sgst": "E52",
+     "igst": "F52",
+     "cess": "G52"
+    },
+    "6O": {
+     "taxable": "C53",
+     "cgst": "D53",
+     "sgst": "E53",
+     "igst": "F53",
+     "cess": "G53"
+    },
+    "7A": {
+     "taxable": "C54",
+     "cgst": "D54",
+     "sgst": "E54",
+     "igst": "F54",
+     "cess": "G54"
+    },
+    "7A1": {
+     "taxable": "C55",
+     "cgst": "D55",
+     "sgst": "E55",
+     "igst": "F55",
+     "cess": "G55"
+    },
+    "7A2": {
+     "taxable": "C56",
+     "cgst": "D56",
+     "sgst": "E56",
+     "igst": "F56",
+     "cess": "G56"
+    },
+    "7B": {
+     "taxable": "C57",
+     "cgst": "D57",
+     "sgst": "E57",
+     "igst": "F57",
+     "cess": "G57"
+    },
+    "7C": {
+     "taxable": "C58",
+     "cgst": "D58",
+     "sgst": "E58",
+     "igst": "F58",
+     "cess": "G58"
+    },
+    "7D": {
+     "taxable": "C59",
+     "cgst": "D59",
+     "sgst": "E59",
+     "igst": "F59",
+     "cess": "G59"
+    },
+    "7E": {
+     "taxable": "C60",
+     "cgst": "D60",
+     "sgst": "E60",
+     "igst": "F60",
+     "cess": "G60"
+    },
+    "7F": {
+     "taxable": "C61",
+     "cgst": "D61",
+     "sgst": "E61",
+     "igst": "F61",
+     "cess": "G61"
+    },
+    "7G": {
+     "taxable": "C62",
+     "cgst": "D62",
+     "sgst": "E62",
+     "igst": "F62",
+     "cess": "G62"
+    },
+    "7H": {
+     "taxable": "C63",
+     "cgst": "D63",
+     "sgst": "E63",
+     "igst": "F63",
+     "cess": "G63"
+    },
+    "7I": {
+     "taxable": "C64",
+     "cgst": "D64",
+     "sgst": "E64",
+     "igst": "F64",
+     "cess": "G64"
+    },
+    "7J": {
+     "taxable": "C65",
+     "cgst": "D65",
+     "sgst": "E65",
+     "igst": "F65",
+     "cess": "G65"
+    },
+    "8A": {
+     "taxable": "C66",
+     "cgst": "D66",
+     "sgst": "E66",
+     "igst": "F66",
+     "cess": "G66"
+    },
+    "8B": {
+     "taxable": "C67",
+     "cgst": "D67",
+     "sgst": "E67",
+     "igst": "F67",
+     "cess": "G67"
+    },
+    "8C": {
+     "taxable": "C68",
+     "cgst": "D68",
+     "sgst": "E68",
+     "igst": "F68",
+     "cess": "G68"
+    },
+    "8D": {
+     "taxable": "C69",
+     "cgst": "D69",
+     "sgst": "E69",
+     "igst": "F69",
+     "cess": "G69"
+    },
+    "8E": {
+     "taxable": "C70",
+     "cgst": "D70",
+     "sgst": "E70",
+     "igst": "F70",
+     "cess": "G70"
+    },
+    "8F": {
+     "taxable": "C71",
+     "cgst": "D71",
+     "sgst": "E71",
+     "igst": "F71",
+     "cess": "G71"
+    },
+    "8G": {
+     "taxable": "C72",
+     "cgst": "D72",
+     "sgst": "E72",
+     "igst": "F72",
+     "cess": "G72"
+    },
+    "8H": {
+     "taxable": "C73",
+     "cgst": "D73",
+     "sgst": "E73",
+     "igst": "F73",
+     "cess": "G73"
+    },
+    "8H1": {
+     "taxable": "C74",
+     "cgst": "D74",
+     "sgst": "E74",
+     "igst": "F74",
+     "cess": "G74"
+    },
+    "8I": {
+     "taxable": "C75",
+     "cgst": "D75",
+     "sgst": "E75",
+     "igst": "F75",
+     "cess": "G75"
+    },
+    "8J": {
+     "taxable": "C76",
+     "cgst": "D76",
+     "sgst": "E76",
+     "igst": "F76",
+     "cess": "G76"
+    },
+    "8K": {
+     "taxable": "C77",
+     "cgst": "D77",
+     "sgst": "E77",
+     "igst": "F77",
+     "cess": "G77"
+    },
+    "10": {
+     "taxable": "C78",
+     "cgst": "D78",
+     "sgst": "E78",
+     "igst": "F78",
+     "cess": "G78"
+    },
+    "11": {
+     "taxable": "C79",
+     "cgst": "D79",
+     "sgst": "E79",
+     "igst": "F79",
+     "cess": "G79"
+    },
+    "12": {
+     "taxable": "C80",
+     "cgst": "D80",
+     "sgst": "E80",
+     "igst": "F80",
+     "cess": "G80"
+    },
+    "13": {
+     "taxable": "C81",
+     "cgst": "D81",
+     "sgst": "E81",
+     "igst": "F81",
+     "cess": "G81"
+    }
+   },
+   "t9": {
+    "9_igst": {
+     "payable": "C84"
+    },
+    "9_cgst": {
+     "payable": "C85"
+    },
+    "9_sgst": {
+     "payable": "C86"
+    },
+    "9_cess": {
+     "payable": "C87"
+    },
+    "9_int": {
+     "payable": "C88"
+    },
+    "9_lf": {
+     "payable": "C89"
+    },
+    "9_pen": {
+     "payable": "C90"
+    },
+    "9_oth": {
+     "payable": "C91"
+    }
+   }
   }
  },
  "gstr9_rows": {
@@ -1180,7 +1749,43 @@
   "r2_rev": 68,
   "r2_timing": 84,
   "r3": 18,
-  "review_count": "C29"
+  "check_rows": {
+   "1": 5,
+   "2": 6,
+   "3": 7,
+   "4": 8,
+   "5": 9,
+   "6": 10,
+   "7": 11,
+   "8": 12,
+   "9": 13,
+   "10": 14,
+   "11": 15,
+   "12": 16,
+   "13": 17,
+   "14": 18,
+   "15": 19,
+   "16": 20,
+   "17": 21,
+   "18": 22,
+   "19": 23,
+   "20": 24,
+   "21": 25,
+   "22": 26,
+   "23": 27
+  },
+  "review_count": "C29",
+  "portal_explain": "L93",
+  "portal_rows": [
+   6,
+   81,
+   84,
+   91
+  ],
+  "alerts_rows": [
+   37,
+   56
+  ]
  },
  "months": [
   "Apr",

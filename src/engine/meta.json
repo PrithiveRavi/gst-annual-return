@@ -76,6 +76,10 @@
 "label": "7H Other reversals (ITC-03 etc.) - specify in remarks"
 },
 {
+"key": "8A_ovr",
+"label": "8A PORTAL - ITC as per portal Table 8A file (blank = IN_GSTR2B B2B + CDNR); use import_returns.py on the R9_8A file"
+},
+{
 "key": "8C_ovr",
 "label": "8C OVERRIDE - ITC of this FY availed in next FY (blank = IN_Books_ITC 'NEXTFY', DOM)"
 },

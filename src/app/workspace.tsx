@@ -6,6 +6,7 @@ import { exportUtilities } from "../engine/utility";
 import { buildMemo } from "../engine/memo";
 import { guessMap, match2B, parse2B, parseGstr1Json, parseGstr3bJson, readTables, registerToItc, registerToSales, PurchMap, Table } from "../engine/importers";
 import { api, download, fmtTime, inr, Me } from "./api";
+import { detectAll, Detected, KIND_LABEL } from "../engine/smart";
 import { GridEditor, KeyedEditor, LongEditor } from "./editors";
 import { Gstr9cView, Gstr9View, ReconView } from "./views";
 
@@ -173,6 +174,8 @@ function ImportTab({ d, upd, clientId, fy }: { d: ClientData; upd: (f: (d: Clien
   return (
     <div>
       <label className="check"><input type="checkbox" checked={keepCopy} onChange={(e) => setKeepCopy(e.target.checked)} /> Keep a copy of each uploaded file in this return's file store</label>
+      <SmartImport fy={fy} upd={upd} note={note} keep={async (name, bytes) => { if (keepCopy) try { await api.upload(`/files/${clientId}/${fy}?kind=source&name=${encodeURIComponent(name)}`, new Blob([bytes as BlobPart])); } catch (x) { note(`Could not store ${name}: ${(x as Error).message}`); } }} />
+      <h3 className="sub">Other imports</h3>
       <div className="cards">
         <div className="card"><h3>Filled recon template</h3><p className="small muted">The Excel working file (GST_Annual_Recon_Template.xlsx) filled offline. Replaces all data.</p><input type="file" accept=".xlsx" onChange={template} /></div>
         <div className="card"><h3>GSTR-1 JSON (monthly)</h3><p className="small muted">Portal GSTR-1/IFF JSON. Replaces that month's GSTR-1 rows; HSN is added to Table 17.</p><input type="file" accept=".json" multiple onChange={g1} /></div>
@@ -189,8 +192,54 @@ function ImportTab({ d, upd, clientId, fy }: { d: ClientData; upd: (f: (d: Clien
         note(`${reg.name}: ${rows.length} rows ${mode === "replace" ? "loaded (replaced)" : "appended"} to ${reg.kind === "sales" ? "sales (books)" : "ITC register"}`);
         setReg(null);
       }} />}
-      <p className="muted small">The GSTR-1/3B JSON and 2B Excel readers follow the portal layouts. Check the first import of each kind against the portal figures; anything not recognised is reported below.</p>
+      <p className="muted small">The readers follow the portal layouts of GSTR-1/3B PDF and JSON and GSTR-2B Excel. Check the first import of each kind against the portal figures; anything not recognised is reported below.</p>
       <div className="log">{log.map((l, i) => <div key={i}>{l}</div>)}</div>
+    </div>
+  );
+}
+function SmartImport({ fy, upd, note, keep }: { fy: string; upd: (f: (d: ClientData) => void) => void; note: (s: string) => void; keep: (name: string, bytes: Uint8Array) => Promise<void> }) {
+  const [items, setItems] = useState<Detected[]>([]), [busy, setBusy] = useState(""), [drag, setDrag] = useState(false);
+  const raw = useRef<{ name: string; bytes: Uint8Array }[]>([]);
+  const take = async (list: FileList | File[]) => {
+    const files = [...list];
+    if (!files.length) return;
+    setBusy(`Reading ${files.length} file${files.length > 1 ? "s" : ""}…`);
+    try {
+      const loaded = await Promise.all(files.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
+      raw.current.push(...loaded);
+      const { pdfLines } = await import("../engine/pdfload");
+      const det = await detectAll(loaded, fy, pdfLines);
+      setItems((cur) => [...cur, ...det]);
+    } catch (x) { note(`Import failed: ${(x as Error).message}`); }
+    finally { setBusy(""); }
+  };
+  const apply = async () => {
+    const sel = items.filter((i) => i.include && i.apply);
+    upd((x) => { for (const i of sel) note(i.apply!(x)); });
+    for (const f of raw.current) await keep(f.name, f.bytes);
+    raw.current = [];
+    setItems([]);
+  };
+  const n = items.filter((i) => i.include && i.apply).length;
+  return (
+    <div className={"card drop" + (drag ? " on" : "")} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); take(e.dataTransfer.files); }}>
+      <h3>Import returns - drop files or a ZIP here</h3>
+      <p className="small muted">GSTR-1 and GSTR-3B (portal PDF or JSON), GSTR-2B (portal Excel, or your consolidated workbook with a month-wise summary and invoice list), GSTR-7 TDS workbook, the filled recon template - or a ZIP folder of any of these. Each file is identified and shown below before anything is changed.</p>
+      <label className="btn primary">Choose files or ZIP<input type="file" multiple hidden accept=".pdf,.json,.xlsx,.xlsm,.csv,.zip" onChange={(e) => { const f = e.target.files; if (f) take(f); e.target.value = ""; }} /></label>
+      {busy && <span className="muted small"> {busy}</span>}
+      {items.length > 0 && <>
+        <div className="scroll"><table className="grid small">
+          <thead><tr><th>Use</th><th className="l">File</th><th>Read as</th><th>FY</th><th className="l">Months</th><th className="l">What was found</th></tr></thead>
+          <tbody>{items.map((i) => (
+            <tr key={i.id}>
+              <td><input type="checkbox" disabled={!i.apply} checked={i.include && !!i.apply} onChange={(e) => setItems((cur) => cur.map((x) => (x.id === i.id ? { ...x, include: e.target.checked } : x)))} /></td>
+              <td className="l">{i.file}</td><td>{KIND_LABEL[i.kind]}<div className="muted">{i.format}</div></td><td>{i.fy || ""}</td>
+              <td className="l">{i.months.join(", ")}</td>
+              <td className="l">{i.summary}{i.warnings.map((w, k) => <div key={k} className="warn">{w}</div>)}</td>
+            </tr>))}</tbody>
+        </table></div>
+        <div className="actions"><button className="primary" disabled={!n} onClick={apply}>Apply {n} file{n === 1 ? "" : "s"}</button><button onClick={() => { setItems([]); raw.current = []; }}>Clear</button></div>
+      </>}
     </div>
   );
 }

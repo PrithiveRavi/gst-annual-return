@@ -1,0 +1,231 @@
+// Smart import: drop PDFs, Excel, JSON, CSV or a ZIP of them; each file is identified,
+// read, previewed and then applied to the return. PDF text extraction is injected
+// (pdf.js in the browser, legacy pdf.js in tests).
+import { unzipSync } from "fflate";
+import { ClientData, MONTHS, Month, SalesRow } from "./types";
+import { parse2B, parseGstr1Json, parseGstr3bJson, periodOf, readTables, Table, TwoBInvoice } from "./importers";
+import { readTemplate } from "./template";
+import { parseGstr1Pdf, parseGstr3bPdf, PLine } from "./pdfparse";
+import { readXlsx } from "./xlsx";
+
+export type Kind = "gstr1" | "gstr3b" | "gstr2b" | "gstr7" | "template" | "register" | "unsupported";
+export const KIND_LABEL: Record<Kind, string> = { gstr1: "GSTR-1", gstr3b: "GSTR-3B", gstr2b: "GSTR-2B", gstr7: "GSTR-7 (TDS)", template: "Recon template", register: "Sales / purchase register", unsupported: "Not recognised" };
+export interface Detected {
+  id: number; file: string; kind: Kind; format: string;
+  fy?: string; months: Month[]; summary: string; warnings: string[]; include: boolean;
+  apply?: (d: ClientData) => string; // returns a log line
+}
+type PdfReader = (bytes: Uint8Array) => Promise<PLine[]>;
+let seq = 0;
+const inr = (v: number) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(Math.round(v));
+const isZip = (b: Uint8Array) => b[0] === 0x50 && b[1] === 0x4b;
+const isPdf = (b: Uint8Array) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
+const fyOk = (fy: string | undefined, target: string) => !fy || fy === target;
+
+/** Expand ZIPs (nested folders, nested ZIPs one level), skip system files. */
+export function expand(name: string, bytes: Uint8Array, depth = 0): { name: string; bytes: Uint8Array }[] {
+  if (!(isZip(bytes) && /\.zip$/i.test(name)) || depth > 1) return [{ name, bytes }];
+  const files = unzipSync(bytes, { filter: (f) => !f.name.endsWith("/") && !/(^|\/)(__MACOSX|\.)/.test(f.name) });
+  return Object.entries(files).flatMap(([n, b]) => expand(n.split("/").pop() || n, b, depth + 1).map((x) => ({ name: `${name} › ${n}`, bytes: x.bytes })));
+}
+
+export async function detectAll(files: { name: string; bytes: Uint8Array }[], fy: string, pdf: PdfReader): Promise<Detected[]> {
+  const out: Detected[] = [];
+  for (const f of files) for (const e of expand(f.name, f.bytes)) {
+    try { out.push(...(await detect(e.name, e.bytes, fy, pdf))); }
+    catch (x) { out.push({ id: ++seq, file: e.name, kind: "unsupported", format: "?", months: [], summary: "Could not be read", warnings: [(x as Error).message], include: false }); }
+  }
+  // the same return imported twice (e.g. PDF and JSON of one month): keep the first, untick the rest
+  const seen = new Set<string>();
+  for (const d of out) {
+    if (!["gstr1", "gstr3b"].includes(d.kind) || d.months.length !== 1) continue;
+    const k = d.kind + d.months[0];
+    if (seen.has(k) && d.include) { d.include = false; d.warnings.push(`Another file for ${KIND_LABEL[d.kind]} ${d.months[0]} is already in this batch - unticked.`); }
+    seen.add(k);
+  }
+  return out;
+}
+
+async function detect(name: string, bytes: Uint8Array, fy: string, pdf: PdfReader): Promise<Detected[]> {
+  const base = { id: ++seq, file: name, include: true, warnings: [] as string[] };
+  if (isPdf(bytes)) {
+    const lines = await pdf(bytes);
+    const head = lines.slice(0, 15).map((l) => l.text).join(" ");
+    if (/GSTR-3B/i.test(head)) {
+      const r = parseGstr3bPdf(lines);
+      return [three(base, name, "PDF", r.fy, r.month, r.vals, r.warnings, fy)];
+    }
+    if (/FORM GSTR-1\b/i.test(head) || /Details of outward supplies/i.test(head)) {
+      const r = parseGstr1Pdf(lines);
+      return [one(base, "PDF", r.fy, r.month, r.rows, [], r.warnings, fy)];
+    }
+    const what = /GSTR-?(\d+[A-Z]?)/i.exec(head)?.[0] || "this PDF";
+    return [{ ...base, kind: "unsupported", format: "PDF", months: [], include: false, summary: `${what} - not an input for the recon`, warnings: ["Supported PDFs: GSTR-1 summary and GSTR-3B as downloaded from the portal."] }];
+  }
+  if (/\.json$/i.test(name)) {
+    const j = JSON.parse(new TextDecoder().decode(bytes));
+    if (j.sup_details || j.itc_elg) { const r = parseGstr3bJson(j); return [three(base, name, "JSON", fyFromPeriod(j.ret_period), r.month, r.vals, r.warnings, fy)]; }
+    if (j.b2b || j.b2cs || j.hsn || j.fp) { const r = parseGstr1Json(j); return [one(base, "JSON", fyFromPeriod(j.fp), r.month, r.rows, r.hsn, r.warnings, fy)]; }
+    return [{ ...base, kind: "unsupported", format: "JSON", months: [], include: false, summary: "JSON not recognised (expected portal GSTR-1 or GSTR-3B JSON)", warnings: [] }];
+  }
+  if (/\.(xlsx|xlsm|csv)$/i.test(name)) {
+    if (/\.xlsx$/i.test(name)) {
+      const book = readXlsx(bytes, ["Cover"]);
+      if (book.byName.Cover && [...book.byName.Cover.cells.values()].some((v) => typeof v === "string" && /GST Year-End Reconciliation/.test(v))) {
+        return [{ ...base, kind: "template", format: "Excel", months: [], summary: "Filled recon template - replaces ALL data of this return", warnings: [], include: true,
+          apply: (d) => { const { data } = readTemplate(bytes); data.cover.fy = d.cover.fy; Object.assign(d, data, { _twoB: d._twoB, _notes: d._notes }); return `${name}: template loaded`; } }];
+      }
+    }
+    const tables = readTables(bytes, name);
+    const names = tables.map((t) => t.sheet.toUpperCase().replace(/\s/g, ""));
+    if (names.includes("B2B") && (names.some((n) => /READ ?ME/.test(n)) || names.includes("B2B-CDNR"))) return [portal2B(base, name, bytes, fy)];
+    const all = tables.map((t) => t.headers.join(" | ").toLowerCase()).join(" || ");
+    if (/deduct|tds/.test(all) || /gstr[\s_-]?7/i.test(name)) return [gstr7(base, name, tables, fy)];
+    if (/gstin of supplier|supplier gstin/.test(all) || /2b|gstr[\s_-]?2/i.test(name)) { const r = consolidated2B(base, name, tables, fy); if (r) return [r]; }
+    return [{ ...base, kind: "register", format: /\.csv$/i.test(name) ? "CSV" : "Excel", months: [], include: false, summary: "Looks like a register - use the Sales / Purchase register cards below to map its columns", warnings: [] }];
+  }
+  return [{ ...base, kind: "unsupported", format: name.split(".").pop() || "?", months: [], include: false, summary: "File type not supported", warnings: ["Supported: PDF, JSON, XLSX, CSV and ZIP files of these."] }];
+}
+const fyFromPeriod = (p: unknown) => periodOf(String(p || ""))?.fy;
+const fyGuard = (d: Detected, target: string) => { if (!fyOk(d.fy, target)) { d.include = false; d.warnings.unshift(`This file is for FY ${d.fy}, not ${target} - unticked.`); } return d; };
+
+function three(base: Omit<Detected, "kind" | "format" | "months" | "summary">, name: string, format: string, fy: string | undefined, month: Month | null, vals: Record<string, number | string>, warnings: string[], target: string): Detected {
+  const n = (k: string) => Number(vals[k]) || 0;
+  const d: Detected = {
+    ...base, kind: "gstr3b", format, fy, months: month ? [month] : [], warnings,
+    summary: month ? `Taxable ${inr(n("31a_taxable") + n("31b_taxable"))} · output tax ${inr(n("31a_igst") + n("31a_cgst") + n("31a_sgst") + n("31a_cess") + n("31b_igst"))} · ITC 4A(5) ${inr(n("4a5_igst") + n("4a5_cgst") + n("4a5_sgst") + n("4a5_cess"))}${vals.oth_filed_on ? ` · filed ${vals.oth_filed_on}` : ""}` : "Month not found",
+    apply: month ? (dd) => { const keep = dd.IN_GSTR3B[month]?.oth_filed_on; dd.IN_GSTR3B[month] = { ...vals }; if (!vals.oth_filed_on && keep) dd.IN_GSTR3B[month]!.oth_filed_on = keep; return `${name}: GSTR-3B ${month} loaded (${format})`; } : undefined,
+  };
+  if (!month) d.include = false;
+  return fyGuard(d, target);
+}
+function one(base: Omit<Detected, "kind" | "format" | "months" | "summary">, format: string, fy: string | undefined, month: Month | null, rows: SalesRow[], hsn: ClientData["IN_HSN_Out"], warnings: string[], target: string): Detected {
+  const taxable = rows.reduce((a, r) => a + (["CN_TAX", "CN_NT", "AMD_TAX_DN", "AMD_NT_DN"].includes(r.code) ? -1 : 1) * (r.taxable || 0), 0);
+  const d: Detected = {
+    ...base, kind: "gstr1", format, fy, months: month ? [month] : [], warnings,
+    summary: month ? `${rows.length} summary rows (${[...new Set(rows.map((r) => r.code))].join(", ") || "nil return"}) · value ${inr(taxable)}${hsn.length ? ` · ${hsn.length} HSN rows` : ""}` : "Month not found",
+    apply: month ? (dd) => {
+      dd.IN_GSTR1 = dd.IN_GSTR1.filter((r) => !(r.month === month && /^GSTR-1 (PDF|JSON)/.test(r.ref || ""))).concat(rows.map((r) => ({ ...r, month })));
+      if (hsn.length) { const m = new Map(dd.IN_HSN_Out.map((r) => [`${r.hsn}|${r.uqc}|${r.rate}`, { ...r }])); for (const r of hsn) { const k = `${r.hsn}|${r.uqc}|${r.rate}`; const c = m.get(k); if (!c) m.set(k, { ...r }); else for (const f of ["qty", "taxable", "igst", "cgst", "sgst", "cess"] as const) c[f] = (Number(c[f]) || 0) + (Number(r[f]) || 0); } dd.IN_HSN_Out = [...m.values()]; }
+      return `GSTR-1 ${month} loaded (${format}, ${rows.length} rows)`;
+    } : undefined,
+  };
+  if (!month) d.include = false;
+  return fyGuard(d, target);
+}
+
+function portal2B(base: Omit<Detected, "kind" | "format" | "months" | "summary">, name: string, bytes: Uint8Array, target: string): Detected {
+  const r = parse2B(bytes);
+  const fy = r.invoices.length ? undefined : undefined;
+  const d: Detected = { ...base, kind: "gstr2b", format: "Portal Excel", fy, months: r.month ? [r.month] : [], warnings: r.warnings,
+    summary: `${r.invoices.length} documents · ITC available ${inr((r.grid.b2b_igst || 0) + (r.grid.b2b_cgst || 0) + (r.grid.b2b_sgst || 0) + (r.grid.cdnr_igst || 0) + (r.grid.cdnr_cgst || 0) + (r.grid.cdnr_sgst || 0))}`,
+    apply: r.month ? (dd) => { dd.IN_GSTR2B[r.month!] = r.grid; (dd._twoB ||= {})[r.month!] = r.invoices; return `${name}: GSTR-2B ${r.month} loaded`; } : undefined };
+  if (!r.month) d.include = false;
+  return fyGuard(d, target);
+}
+
+// --------------------------------------------------- consolidated / summary GSTR-2B workbooks
+const col = (t: Table, ...res: RegExp[]) => { for (const re of res) { const j = t.headers.findIndex((h) => re.test(h)); if (j >= 0) return j; } return -1; };
+const numv = (x: unknown) => (typeof x === "number" ? x : Number(String(x ?? "").replace(/[₹,\s]/g, "")) || 0);
+function consolidated2B(base: Omit<Detected, "kind" | "format" | "months" | "summary">, name: string, tables: Table[], target: string): Detected | null {
+  const warnings: string[] = [];
+  const grid: Partial<Record<Month, Record<string, number>>> = {};
+  const inv: Partial<Record<Month, TwoBInvoice[]>> = {};
+  let summarySheet = "", detailSheets: string[] = [], other = 0;
+  const add = (m: Month, k: string, v: number) => { const g = (grid[m] ||= {}); g[k] = (g[k] || 0) + v; };
+  // 1) month-wise summary sheet (no supplier GSTIN column)
+  for (const t of tables) {
+    const cM = col(t, /^months?\b|^period|^tax period|^return period/i), cT = col(t, /taxable/i), cI = col(t, /^igst|integrated/i), cC = col(t, /^cgst|central/i), cS = col(t, /^s\/?ut ?gst|^sgst|state/i), cX = col(t, /cess/i);
+    if (cM < 0 || cI < 0 || col(t, /gstin/i) >= 0) continue;
+    let rowsUsed = 0;
+    for (const r of t.rows) {
+      const p = periodOf(r[cM]);
+      if (!p) continue;
+      if (p.fy !== target) { other++; continue; }
+      rowsUsed++;
+      for (const [k, c] of [["taxable", cT], ["igst", cI], ["cgst", cC], ["sgst", cS], ["cess", cX]] as const) if (c >= 0) add(p.month, `b2b_${k}`, numv(r[c]));
+    }
+    if (rowsUsed) { summarySheet = t.sheet; break; }
+  }
+  // 2) invoice / note lists
+  for (const t of tables) {
+    const cG = col(t, /gstin of supplier|supplier gstin|^gstin$/i), cTx = col(t, /taxable/i);
+    if (cG < 0 || cTx < 0) continue;
+    const cN = col(t, /trade|legal name|supplier name|^name/i), cNo = col(t, /invoice number|invoice no|note number|note no|document number|bill no/i),
+      cD = col(t, /invoice date|note date|document date|^date/i), cP = col(t, /gstr-1.*period|filing period|^period|tax period/i),
+      cI = col(t, /integrated tax|^igst/i), cC = col(t, /central tax|^cgst/i), cS = col(t, /state\/ut tax|state tax|^sgst/i), cX = col(t, /^cess/i),
+      cR = col(t, /reverse charge/i), cA = col(t, /itc availability|eligibility/i), cNT = col(t, /note type/i);
+    const isNote = cNT >= 0 || /credit|cdn|note/i.test(t.sheet);
+    let n = 0;
+    for (const r of t.rows) {
+      const gst = String(r[cG] ?? "").trim().toUpperCase();
+      if (!/^[0-9]{2}[A-Z0-9]{13}$/.test(gst)) continue;
+      const p = periodOf(cP >= 0 ? r[cP] : null) || periodOf(cD >= 0 ? r[cD] : null);
+      if (!p) continue;
+      const sign = isNote && !/debit/i.test(String(cNT >= 0 ? r[cNT] : "credit")) ? -1 : 1;
+      const doc: TwoBInvoice = { gstin: gst, name: String(cN >= 0 ? r[cN] ?? "" : ""), inv_no: String(cNo >= 0 ? r[cNo] ?? "" : ""), date: String(cD >= 0 ? r[cD] ?? "" : ""), taxable: sign * numv(r[cTx]), igst: sign * numv(cI >= 0 ? r[cI] : 0), cgst: sign * numv(cC >= 0 ? r[cC] : 0), sgst: sign * numv(cS >= 0 ? r[cS] : 0), cess: sign * numv(cX >= 0 ? r[cX] : 0), section: isNote ? "B2B-CDNR" : "B2B", rcm: /^y/i.test(String(cR >= 0 ? r[cR] ?? "" : "")), available: !/^no/i.test(String(cA >= 0 ? r[cA] ?? "yes" : "yes")) };
+      if (p.fy !== target) { other++; continue; }
+      (inv[p.month] ||= []).push(doc); n++;
+      if (!summarySheet) {
+        const k = !doc.available ? "na" : doc.rcm ? "rcm" : isNote ? "cdnr" : "b2b";
+        if (k !== "na") add(p.month, `${k}_taxable`, doc.taxable);
+        for (const h of ["igst", "cgst", "sgst", "cess"] as const) add(p.month, `${k}_${h}`, doc[h]);
+      }
+    }
+    if (n) detailSheets.push(`${t.sheet} (${n})`);
+  }
+  const months = MONTHS.filter((m) => grid[m] || inv[m]);
+  if (!months.length) return null;
+  if (other) warnings.push(`${other} rows belong to another FY and were left out.`);
+  if (summarySheet && detailSheets.length) {
+    const diffs: string[] = [];
+    for (const m of months) {
+      const det = (inv[m] || []).filter((x) => x.available && !x.rcm).reduce((a, x) => a + x.igst + x.cgst + x.sgst + x.cess, 0);
+      const sum = (grid[m]?.b2b_igst || 0) + (grid[m]?.b2b_cgst || 0) + (grid[m]?.b2b_sgst || 0) + (grid[m]?.b2b_cess || 0);
+      if (Math.abs(det - sum) > 100) diffs.push(`${m} ${inr(det - sum)}`);
+    }
+    if (diffs.length) warnings.push(`Invoice list does not add up to the summary in ${diffs.length} months (list - summary: ${diffs.join(", ")}). The summary is used for the recon; the list for invoice matching. Usually the list is grouped by supplier filing period, not 2B month.`);
+  }
+  const tot = months.reduce((a, m) => a + ["igst", "cgst", "sgst", "cess"].reduce((b, h) => b + (grid[m]?.[`b2b_${h}`] || 0) + (grid[m]?.[`cdnr_${h}`] || 0), 0), 0);
+  return {
+    ...base, kind: "gstr2b", format: summarySheet ? "Consolidated Excel (summary + list)" : "Consolidated Excel (invoice list)", fy: target, months, warnings,
+    summary: `${months.length} months · ITC as per 2B ${inr(tot)}${summarySheet ? ` (from sheet "${summarySheet}")` : ""}${detailSheets.length ? ` · invoices: ${detailSheets.join(", ")}` : ""}`,
+    apply: (dd) => {
+      for (const m of months) {
+        if (grid[m]) { const prev = dd.IN_GSTR2B[m] || {}; const keep = Object.fromEntries(Object.entries(prev).filter(([k]) => !/^(b2b|cdnr)_/.test(k) && (summarySheet || !/^(rcm|na)_/.test(k)))); dd.IN_GSTR2B[m] = { ...keep, ...grid[m] }; }
+        if (inv[m]) (dd._twoB ||= {})[m] = inv[m];
+      }
+      return `${name}: GSTR-2B for ${months.length} months loaded`;
+    },
+  };
+}
+
+// --------------------------------------------------- GSTR-7 (TDS deducted by government deductors)
+function gstr7(base: Omit<Detected, "kind" | "format" | "months" | "summary">, name: string, tables: Table[], target: string): Detected {
+  const warnings: string[] = [];
+  const agg: Partial<Record<Month, { value: number; igst: number; cgst: number; sgst: number; n: number }>> = {};
+  let other = 0, pending = 0;
+  for (const t of tables) {
+    const cM = col(t, /^month|period|tax period/i), cV = col(t, /taxable|amount paid|value/i), cI = col(t, /igst|integrated/i), cC = col(t, /cgst|central/i), cS = col(t, /sgst|state/i), cSt = col(t, /status|action/i), cG = col(t, /gstin/i);
+    if (cM < 0 || cV < 0) continue;
+    for (const r of t.rows) {
+      const p = periodOf(r[cM]);
+      if (!p || (cG >= 0 && !r[cG])) continue;
+      if (p.fy !== target) { other++; continue; }
+      const a = (agg[p.month] ||= { value: 0, igst: 0, cgst: 0, sgst: 0, n: 0 });
+      a.value += numv(r[cV]); a.igst += numv(cI >= 0 ? r[cI] : 0); a.cgst += numv(cC >= 0 ? r[cC] : 0); a.sgst += numv(cS >= 0 ? r[cS] : 0); a.n++;
+      if (cSt >= 0 && !/accept/i.test(String(r[cSt] ?? ""))) pending++;
+    }
+  }
+  const months = MONTHS.filter((m) => agg[m]);
+  if (other) warnings.push(`${other} rows belong to another FY and were left out.`);
+  if (pending) warnings.push(`${pending} deductions are not yet accepted on the portal (status other than ACCEPTED) - TDS credit for them is not in the cash ledger.`);
+  const tot = months.reduce((a, m) => a + agg[m]!.igst + agg[m]!.cgst + agg[m]!.sgst, 0);
+  const d: Detected = {
+    ...base, kind: "gstr7", format: "Excel", fy: target, months, warnings,
+    summary: `${months.reduce((a, m) => a + agg[m]!.n, 0)} deductions in ${months.length} months · value ${inr(months.reduce((a, m) => a + agg[m]!.value, 0))} · TDS ${inr(tot)}`,
+    apply: (dd) => { for (const m of months) { const a = agg[m]!; dd.IN_EInv_EWB[m] = { ...(dd.IN_EInv_EWB[m] || {}), tds_value: a.value, tds_igst: a.igst, tds_cgst: a.cgst, tds_sgst: a.sgst }; } return `${name}: GSTR-7 TDS for ${months.length} months loaded`; },
+  };
+  if (!months.length) { d.include = false; d.summary = "No deduction rows found"; }
+  return d;
+}

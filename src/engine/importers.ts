@@ -10,7 +10,29 @@ export function monthFromPeriod(fp: string): Month | null { // "042024" or "04-2
   const m = /^(\d{2})\D?(\d{4})$/.exec(String(fp).trim());
   return m ? fyMonth(+m[1] - 1) : null;
 }
+/** Month and FY of a date-like value: Excel serial, 2025-04-01, 01/04/2025, 1-Apr-2025, Apr'25, April 2025, 042025. */
+export function periodOf(v: unknown): { month: Month; fy: string } | null {
+  if (v === null || v === undefined || v === "") return null;
+  let y = 0, m0 = -1;
+  if (typeof v === "number") { if (v < 20000 || v > 80000) return null; const iso = excelDate(v); y = +iso.slice(0, 4); m0 = +iso.slice(5, 7) - 1; }
+  else {
+    const s = String(v).trim();
+    let m: RegExpExecArray | null;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s))) { y = +m[1]; m0 = +m[2] - 1; }
+    else if ((m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/.exec(s))) { y = +m[3]; m0 = +m[2] - 1; }
+    else if ((m = /^(\d{1,2})[-\s]([A-Za-z]{3,})[-\s,]*(\d{2,4})$/.exec(s))) { y = +m[3]; m0 = MNAMES.findIndex((x) => x.startsWith(m![2].toLowerCase().slice(0, 3))); }
+    else if ((m = /^([A-Za-z]{3,})\.?\s*['’\-\s,]\s*(\d{2,4})$/.exec(s))) { y = +m[2]; m0 = MNAMES.findIndex((x) => x.startsWith(m![1].toLowerCase().slice(0, 3))); }
+    else if ((m = /^(\d{2})(\d{4})$/.exec(s))) { m0 = +m[1] - 1; y = +m[2]; }
+    else return null;
+  }
+  if (m0 < 0 || m0 > 11 || !y) return null;
+  if (y < 100) y += 2000;
+  const fyStart = m0 >= 3 ? y : y - 1;
+  return { month: fyMonth(m0), fy: `${fyStart}-${String((fyStart + 1) % 100).padStart(2, "0")}` };
+}
 export function monthFromDate(v: unknown): Month | null {
+  const p = periodOf(v);
+  if (p) return p.month;
   if (v === null || v === undefined || v === "") return null;
   if (typeof v === "number") return v > 20000 && v < 80000 ? fyMonth(+excelDate(v).slice(5, 7) - 1) : null;
   const s = String(v).trim();
@@ -61,7 +83,18 @@ function toTable(sheet: string, rows: CellVal[][]): Table {
     const textCells = rows[i].filter((c) => typeof c === "string" && c.trim() !== "" && isNaN(Number(c))).length;
     if (textCells > bestScore) { bestScore = textCells; best = i; }
   }
-  const headers = (rows[best] || []).map((h, j) => (h === null || h === "" ? `Column ${colLet(j + 1)}` : String(h).replace(/\s+/g, " ").trim()));
+  const txt = (c: CellVal) => (typeof c === "string" && c.trim() !== "" && isNaN(Number(c)) ? c.replace(/\s+/g, " ").trim() : "");
+  const cur = rows[best] || [];
+  const prev = best > 0 ? rows[best - 1] : [];
+  const usePrev = prev.filter((c) => txt(c)).length >= 2;
+  let carry = "";
+  const headers = cur.map((h, j) => {
+    const p = usePrev ? txt(prev[j]) : "";
+    if (p) carry = p; else if (!txt(h)) carry = "";
+    const own = txt(h);
+    const full = usePrev ? (p && own ? `${p} ${own}` : own ? (carry ? `${carry} ${own}` : own) : p) : own;
+    return full || `Column ${colLet(j + 1)}`;
+  });
   return { sheet, headers, rows: rows.slice(best + 1).filter((r) => r.some((c) => c !== null && c !== "")) };
 }
 

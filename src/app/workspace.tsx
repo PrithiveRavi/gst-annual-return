@@ -7,6 +7,7 @@ import { buildMemo } from "../engine/memo";
 import { guessMap, match2B, parse2B, parseGstr1Json, parseGstr3bJson, readTables, registerToItc, registerToSales, PurchMap, Table } from "../engine/importers";
 import { api, download, fmtTime, inr, Me } from "./api";
 import { detectAll, Detected, KIND_LABEL } from "../engine/smart";
+import { REG_LABEL, RegType } from "../engine/registers";
 import { activeAlerts, exposures } from "../engine/law";
 import { AlertsTab } from "./alerts";
 import { GridEditor, KeyedEditor, LongEditor } from "./editors";
@@ -75,7 +76,7 @@ export function Workspace({ clientId, fy, me }: { clientId: number; fy: string; 
       {tab === "Setup" && <SetupTab d={data} upd={(f) => { upd(f); setDirty(true); }} res={res} />}
       {tab === "Import" && <ImportTab d={data} upd={(f) => { upd(f); setDirty(true); }} clientId={clientId} fy={fy} />}
       {tab === "Edit data" && <EditTab d={data} upd={(f) => { upd(f); setDirty(true); }} />}
-      {tab === "Recon" && res && <ReconTab res={res} />}
+      {tab === "Recon" && res && <ReconTab res={res} d={data} />}
       {tab === "GSTR-9" && res && <Gstr9View res={res} d={data} alerts={activeAlerts(data, res)} />}
       {tab === "GSTR-9C" && res && <Gstr9cView res={res} alerts={activeAlerts(data, res)} />}
       {tab === "Alerts & officer view" && res && <AlertsTab d={data} res={res} />}
@@ -228,7 +229,7 @@ function SmartImport({ fy, upd, note, keep }: { fy: string; upd: (f: (d: ClientD
   return (
     <div className={"card drop" + (drag ? " on" : "")} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); take(e.dataTransfer.files); }}>
       <h3>Import returns - drop files or a ZIP here</h3>
-      <p className="small muted">GSTR-1 and GSTR-3B (portal PDF or JSON), GSTR-2B (portal Excel, or your consolidated workbook with a month-wise summary and invoice list), GSTR-7 TDS workbook, the filled recon template - or a ZIP folder of any of these. Each file is identified and shown below before anything is changed.</p>
+      <p className="small muted">Returns: GSTR-1, GSTR-3B and GSTR-9 (portal PDF or JSON), GSTR-2B (portal Excel or your consolidated workbook), GSTR-9 Table 8A file, GSTR-7 TDS. Books: Tally / ERP registers - sales, purchase, debit note, credit note, sales / purchase return, journal, advance receipt (.xlsx or .xls, ledger-wise columns are read automatically). The filled recon template, or a ZIP folder of any of these. Each file is identified and shown below before anything is changed.</p>
       <label className="btn primary">Choose files or ZIP<input type="file" multiple hidden accept=".pdf,.json,.xlsx,.xlsm,.csv,.zip" onChange={(e) => { const f = e.target.files; if (f) take(f); e.target.value = ""; }} /></label>
       {busy && <span className="muted small"> {busy}</span>}
       {items.length > 0 && <>
@@ -237,7 +238,10 @@ function SmartImport({ fy, upd, note, keep }: { fy: string; upd: (f: (d: ClientD
           <tbody>{items.map((i) => (
             <tr key={i.id}>
               <td><input type="checkbox" disabled={!i.apply} checked={i.include && !!i.apply} onChange={(e) => setItems((cur) => cur.map((x) => (x.id === i.id ? { ...x, include: e.target.checked } : x)))} /></td>
-              <td className="l">{i.file}</td><td>{KIND_LABEL[i.kind]}<div className="muted">{i.format}</div></td><td>{i.fy || ""}</td>
+              <td className="l">{i.file}</td>
+              <td>{i.regType && i.reparse
+                ? <select value={i.regType} onChange={(e) => setItems((cur) => cur.map((x) => (x.id === i.id ? { ...x.reparse!(e.target.value as RegType), id: x.id } : x)))}>{Object.entries(REG_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                : KIND_LABEL[i.kind]}<div className="muted">{i.format}</div></td><td>{i.fy || ""}</td>
               <td className="l">{i.months.join(", ")}</td>
               <td className="l">{i.summary}{i.warnings.map((w, k) => <div key={k} className="warn">{w}</div>)}</td>
             </tr>))}</tbody>
@@ -303,10 +307,42 @@ function EditTab({ d, upd }: { d: ClientData; upd: (f: (d: ClientData) => void) 
   );
 }
 
-function ReconTab({ res }: { res: Result }) {
+function BooksBuildUp({ d }: { d: ClientData }) {
+  const NEG = /^(CN_|AMD_.*_DN)/;
+  const group = <T extends { remarks?: string; taxable?: number; igst?: number; cgst?: number; sgst?: number; cess?: number }>(rows: T[], sign: (r: T) => number) => {
+    const m = new Map<string, { n: number; v: number; t: number; unc: number }>();
+    for (const r of rows) {
+      const k = (r.remarks || "").includes(" | ") ? r.remarks!.split(" | ")[0] : "Entered / template / other";
+      const g = m.get(k) || { n: 0, v: 0, t: 0, unc: 0 };
+      const sg = sign(r);
+      g.n++; g.v += sg * (r.taxable || 0); g.t += sg * ((r.igst || 0) + (r.cgst || 0) + (r.sgst || 0) + (r.cess || 0));
+      if (/month uncertain/.test(r.remarks || "")) g.unc++;
+      m.set(k, g);
+    }
+    return [...m.entries()];
+  };
+  const s = group(d.IN_Books_Sales, (r) => (NEG.test(r.code) ? -1 : 1));
+  const p = group(d.IN_Books_ITC, () => 1);
+  if (!s.length && !p.length) return null;
+  const T = ({ title, rows, vl, tl }: { title: string; rows: [string, { n: number; v: number; t: number; unc: number }][]; vl: string; tl: string }) => (
+    <table className="grid num small"><thead><tr><th className="l">{title}</th><th>Rows</th><th>{vl}</th><th>{tl}</th><th>Month uncertain</th></tr></thead>
+      <tbody>{rows.map(([k, g]) => <tr key={k}><td className="l">{k}</td><td>{g.n}</td><td className={g.v < 0 ? "neg" : ""}>{inr(g.v)}</td><td className={g.t < 0 ? "neg" : ""}>{inr(g.t)}</td><td className={g.unc ? "warnc" : ""}>{g.unc || ""}</td></tr>)}
+        <tr className="tot"><td className="l">Books total used in the recon</td><td>{rows.reduce((a, [, g]) => a + g.n, 0)}</td><td>{inr(rows.reduce((a, [, g]) => a + g.v, 0))}</td><td>{inr(rows.reduce((a, [, g]) => a + g.t, 0))}</td><td>{rows.reduce((a, [, g]) => a + g.unc, 0) || ""}</td></tr></tbody></table>
+  );
+  return (
+    <section className="block">
+      <h3>Books build-up - what each register adds or deducts before the recon</h3>
+      <p className="muted small">Credit notes and sales returns reduce turnover; debit notes to customers add to it. Debit notes / purchase returns to suppliers reduce ITC. These net figures are the "Books" columns in R1 and R2 and the books basis of GSTR-9 Part II.</p>
+      <div className="two">{s.length > 0 && <T title="Turnover side (IN_Books_Sales)" rows={s} vl="Net taxable value" tl="Net output tax" />}{p.length > 0 && <T title="ITC side (IN_Books_ITC)" rows={p} vl="Net taxable value" tl="Net ITC" />}</div>
+    </section>
+  );
+}
+
+function ReconTab({ res, d }: { res: Result; d: ClientData }) {
   const [w, setW] = useState<"r1" | "r2" | "r3">("r1");
   return (
     <div>
+      <BooksBuildUp d={d} />
       <div className="chips">{([["r1", "R1 Outward: Books vs GSTR-1 vs 3B"], ["r2", "R2 ITC: Books vs 2B vs 3B"], ["r3", "R3 Tax paid, interest, late fee"]] as const).map(([k, l]) => <button key={k} className={k === w ? "chip on" : "chip"} onClick={() => setW(k)}>{l}</button>)}</div>
       <ReconView res={res} which={w} />
     </div>

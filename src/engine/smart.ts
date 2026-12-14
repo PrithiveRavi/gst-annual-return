@@ -7,11 +7,12 @@ import { parse2B, parseGstr1Json, parseGstr3bJson, periodOf, readTables, Table, 
 import { readTemplate } from "./template";
 import { parseGstr1Pdf, parseGstr3bPdf, parseGstr9Pdf, PLine } from "./pdfparse";
 import { colLet, readXlsx, Sheet } from "./xlsx";
+import { parseRegister, REG_LABEL, RegType } from "./registers";
 
 export type Kind = "gstr1" | "gstr3b" | "gstr2b" | "gstr7" | "gstr9" | "gstr8a" | "template" | "register" | "unsupported";
 export const KIND_LABEL: Record<Kind, string> = { gstr1: "GSTR-1", gstr3b: "GSTR-3B", gstr2b: "GSTR-2B", gstr7: "GSTR-7 (TDS)", gstr9: "GSTR-9 (portal)", gstr8a: "GSTR-9 Table 8A", template: "Recon template", register: "Sales / purchase register", unsupported: "Not recognised" };
 export interface Detected {
-  id: number; file: string; kind: Kind; format: string;
+  id: number; file: string; kind: Kind; format: string; regType?: RegType; reparse?: (t: RegType) => Detected;
   fy?: string; months: Month[]; summary: string; warnings: string[]; include: boolean;
   apply?: (d: ClientData) => string; // returns a log line
 }
@@ -48,7 +49,8 @@ export async function detectAll(files: { name: string; bytes: Uint8Array }[], fy
 }
 
 async function detect(name: string, bytes: Uint8Array, fy: string, pdf: PdfReader): Promise<Detected[]> {
-  const base = { id: ++seq, file: name, include: true, warnings: [] as string[] };
+  const shown = name;
+  const base = { id: ++seq, file: shown, include: true, warnings: [] as string[] };
   if (isPdf(bytes)) {
     const lines = await pdf(bytes);
     const head = lines.slice(0, 15).map((l) => l.text).join(" ");
@@ -76,6 +78,10 @@ async function detect(name: string, bytes: Uint8Array, fy: string, pdf: PdfReade
     if (j.b2b || j.b2cs || j.hsn || j.fp) { const r = parseGstr1Json(j); return [one(base, "JSON", fyFromPeriod(j.fp), r.month, r.rows, r.hsn, r.warnings, fy)]; }
     return [{ ...base, kind: "unsupported", format: "JSON", months: [], include: false, summary: "JSON not recognised (expected portal GSTR-1 or GSTR-3B JSON)", warnings: [] }];
   }
+  if (/\.xls$/i.test(name)) {
+    if (!isZip(bytes)) return [{ ...base, kind: "unsupported", format: "Excel 97-2003", months: [], include: false, summary: "Old binary .xls - open it in Excel and Save As .xlsx (in Tally, export as Excel 2007+), then upload again", warnings: [] }];
+    name = name.replace(/\.xls$/i, ".xlsx"); // modern workbook saved with an .xls name (common for Tally exports)
+  }
   if (/\.(xlsx|xlsm|csv)$/i.test(name)) {
     if (/\.xlsx$/i.test(name)) {
       const book = readXlsx(bytes, ["Cover"]);
@@ -90,6 +96,7 @@ async function detect(name: string, bytes: Uint8Array, fy: string, pdf: PdfReade
       if (/table 8A of GSTR-9/i.test(notes) || /R9_8A/i.test(name)) return [table8A(base, name, bytes, fy)];
     }
     if (/\.xlsm$/i.test(name) && /GSTR[-_ ]?9C?.*(Offline|Utility|Tool)/i.test(name)) return [{ ...base, kind: "unsupported", format: "GSTN tool", months: [], include: false, summary: "GSTN offline tool - an admin uploads this under Settings (ZIP or .xlsm)", warnings: [] }];
+    if (/\.xlsx$/i.test(name)) { const reg = registerDetected(base, name, bytes, fy); if (reg) return [reg]; }
     const tables = readTables(bytes, name);
     const names = tables.map((t) => t.sheet.toUpperCase().replace(/\s/g, ""));
     if (names.includes("B2B") && (names.some((n) => /READ ?ME/.test(n)) || names.includes("B2B-CDNR"))) return [portal2B(base, name, bytes, fy)];
@@ -316,4 +323,31 @@ function table8A(base: Omit<Detected, "kind" | "format" | "months" | "summary">,
       return `${name}: Table 8A loaded - 8A now uses the portal figure; invoices kept for matching`;
     } };
   return fyGuard(d, target);
+}
+
+// --------------------------------------------------- accounting registers (Tally / ERP columnar)
+function registerDetected(base: Omit<Detected, "kind" | "format" | "months" | "summary">, name: string, bytes: Uint8Array, fy: string, type?: RegType): Detected | null {
+  const r = parseRegister(bytes, name, fy, { type });
+  if (!r || (!r.sales.length && !r.itc.length)) return null;
+  const sum = (rows: { taxable?: number; igst?: number; cgst?: number; sgst?: number; cess?: number }[], f: "taxable" | "tax") => rows.reduce((a, x) => a + (f === "taxable" ? x.taxable || 0 : (x.igst || 0) + (x.cgst || 0) + (x.sgst || 0) + (x.cess || 0)), 0);
+  const signed = r.sales.reduce((a, x) => a + (/^(CN_|AMD_.*_DN)/.test(x.code) ? -1 : 1) * (x.taxable || 0), 0);
+  const parts: string[] = [];
+  if (r.sales.length) parts.push(`turnover side ${r.sales.length} rows, value ${inr(signed)}, tax ${inr(sum(r.sales, "tax"))} (${[...new Set(r.sales.map((x) => x.code))].join(", ")})`);
+  if (r.itc.length) parts.push(`ITC side ${r.itc.length} rows, value ${inr(sum(r.itc, "taxable"))}, ITC ${inr(sum(r.itc, "tax"))}`);
+  const tie = r.grand ? (Math.abs(r.grand.expected - r.grand.read) <= 1 ? " · ties to Grand Total" : ` · Grand Total ${inr(r.grand.expected)} vs read ${inr(r.grand.read)} (difference = round-off / TDS / ignored columns)`) : "";
+  const fileType = (/debit ?note/i.test(name) && "debit_note") || (/credit ?note/i.test(name) && "credit_note") || (/purchase/i.test(name) && "purchase") || (/sales?/i.test(name) && "sales") || "";
+  const warnings = [...r.warnings];
+  if (fileType && fileType !== r.type && !type) warnings.unshift(`The file name says "${fileType.replace("_", " ")}" but the register inside is "${REG_LABEL[r.type]}" (title: ${r.title.slice(-60)}). The content is used - change "Read as" if that is wrong.`);
+  const tag = REG_LABEL[r.type] + " |";
+  const d: Detected = {
+    ...base, kind: "register", format: `${REG_LABEL[r.type]} (${r.vouchers} vouchers)`, regType: r.type, fy, months: MONTHS.filter((m) => r.sales.some((x) => x.month === m) || r.itc.some((x) => x.month === m)), warnings,
+    summary: parts.join(" · ") + tie,
+    apply: (dd) => {
+      dd.IN_Books_Sales = dd.IN_Books_Sales.filter((x) => !(x.remarks || "").startsWith(tag)).concat(r.sales);
+      dd.IN_Books_ITC = dd.IN_Books_ITC.filter((x) => !(x.remarks || "").startsWith(tag)).concat(r.itc);
+      return `${name}: ${REG_LABEL[r.type]} loaded - ${r.sales.length} turnover rows, ${r.itc.length} ITC rows (earlier rows from this register type replaced)`;
+    },
+    reparse: (t: RegType) => registerDetected({ ...base, id: base.id }, name, bytes, fy, t) || { ...d, warnings: [`Nothing read as ${REG_LABEL[t]}`], include: false },
+  };
+  return d;
 }

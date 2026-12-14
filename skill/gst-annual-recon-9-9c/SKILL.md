@@ -17,7 +17,7 @@ Format basis: GSTR-9 / 9C as amended for FY 2024-25 (56th GST Council, Agenda 6(
 - `assets/utilities/`: bundled GSTN tools (GSTR-9 Offline Tool v2.2, GSTR-9C Utility v2.9).
   - **Use the user's latest copies first.** They live in the Google Drive folder **"GST Annual return tool"**. Search Drive for that folder and download `GSTR_9_Offline_Utility.zip` and `GSTR_9C_Offline_Utility.zip`. If the ReleaseNotes show a newer version than the bundled one, use the newer one.
   - The folder also holds the 56th GSTC agenda, notifications such as 20/2025-CT, and GSTN's Matching Offline Tool (Windows desktop tool for invoice-level 2B matching).
-- `scripts/import_returns.py`: reads portal downloads into the client JSON (merging): GSTR-1 summary PDF / JSON, GSTR-3B PDF / JSON (incl. 6.1 payment split and ARN date), GSTR-9 PDF (system drafted or filed → `_portal9`), GSTR-2B portal Excel or a consolidated 2B workbook (month-wise summary + invoice list), GSTR-7 TDS workbook, the portal Table 8A file R9_8A (→ `_8a`, used as 8A) and ZIPs of any of these. Same logic as the web tool (gst.taxchennai.org).
+- `scripts/import_returns.py`: reads portal downloads into the client JSON (merging): GSTR-1 summary PDF / JSON, GSTR-3B PDF / JSON (incl. 6.1 payment split and ARN date), GSTR-9 PDF (system drafted or filed → `_portal9`), GSTR-2B portal Excel or a consolidated 2B workbook (month-wise summary + invoice list), GSTR-7 TDS workbook, the portal Table 8A file R9_8A (→ `_8a`, used as 8A), Tally / ERP registers (sales, purchase, debit / credit note, returns, journal, advance receipt; ledger-wise columns read by `scripts/registers.py`) and ZIPs of any of these. Same logic as the web tool (gst.taxchennai.org).
 - `scripts/fill_workbook.py`: normalized client JSON → template.
 - `scripts/read_results.py`: reads the recalculated workbook → checks, GSTR-9/9C headline figures, DRC-03 (JSON).
 - `scripts/export_to_utility.py`: recalculated workbook → the official .xlsm tools. It edits the sheet XML directly, so macros, buttons, protection and validations stay intact.
@@ -37,7 +37,7 @@ Format basis: GSTR-9 / 9C as amended for FY 2024-25 (56th GST Council, Agenda 6(
    ```bash
    python scripts/import_returns.py client_data.json --fy 2025-26 <client folder files or ZIPs ...>
    ```
-   Read the printed log: every file is listed with what was read and its warnings (FY mismatch, duplicate month, sections not found, 8A exclusions). Then **build the rest of `client_data.json`** (books, adjustments, financials)
+   Read the printed log: every file is listed with what was read and its warnings (FY mismatch, duplicate month, sections not found, 8A exclusions, register Grand Total tie, undated Tally Educational vouchers, blank customer GSTINs treated as B2C, possible s.17(5) ledgers). Debit / credit notes and returns from the registers are netted into the books figures before the recon. Then **build the rest of `client_data.json`** (books, adjustments, financials)
    - Invoice-level registers are preferred, up to 5,000 rows per sheet. Summarise beyond that by Month × Code × Rate.
    - Map every sales line to an outward code, and every purchase line to a nature, type, eligibility and "availed in 3B" month.
    - Never invent figures. If a value is unknown, leave it blank and add it to the open-questions list.

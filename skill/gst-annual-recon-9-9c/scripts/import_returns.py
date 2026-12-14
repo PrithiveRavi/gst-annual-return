@@ -14,6 +14,8 @@ Recognised (each file is identified from its content, ZIPs are opened, nested fo
                                   -> IN_GSTR2B (+ invoices in _twoB for matching)
   - GSTR-7 TDS workbook           -> IN_EInv_EWB tds_* by month
   - Portal GSTR-9 Table 8A file (R9_8A_<GSTIN>.xlsx / .zip) -> _8a (8A_ovr in the template) + invoices
+  - Tally / ERP registers (sales, purchase, debit / credit note, sales / purchase return, journal, advance receipt;
+    .xlsx or .xls with ledger-wise columns) -> IN_Books_Sales / IN_Books_ITC (rows of the same register type replaced)
 Prints one line per file (what was read, warnings). Same logic as the web tool (gst-web/src/engine/smart.ts, pdfparse.ts).
 """
 import argparse
@@ -797,6 +799,10 @@ def detect_apply(name, data, fy, d, log):
                 d["IN_HSN_Out"] = d.get("IN_HSN_Out", []) + r["hsn"]
             return say("gstr1", f"{r['month']}: {len(r['rows'])} rows, {len(r['hsn'])} HSN (JSON)", r["warnings"])
         return say("unsupported", "JSON not recognised")
+    if low.endswith(".xls"):
+        if data[:2] != b"PK":
+            return say("unsupported", "old binary .xls - open in Excel and Save As .xlsx (Tally: export as Excel 2007+)")
+        low = low[:-4] + ".xlsx"  # modern workbook saved with an .xls name (common for Tally exports)
     if low.endswith((".xlsx", ".xlsm")):
         if low.endswith(".xlsm"):
             return say("unsupported", "GSTN offline tool - use it with export_to_utility.py, not as an input")
@@ -818,6 +824,15 @@ def detect_apply(name, data, fy, d, log):
                 return say("gstr2b", "month not found", warns)
             d["IN_GSTR2B"][month] = grid
             return say("gstr2b", f"{month}: portal 2B", warns)
+        from registers import LABEL, parse_register
+        reg = parse_register(data, name, fy, period_of)
+        if reg and (reg["sales"] or reg["itc"]):
+            tag = LABEL[reg["type"]] + " |"
+            d["IN_Books_Sales"] = [x for x in d["IN_Books_Sales"] if not str(x.get("remarks", "")).startswith(tag)] + reg["sales"]
+            d["IN_Books_ITC"] = [x for x in d["IN_Books_ITC"] if not str(x.get("remarks", "")).startswith(tag)] + reg["itc"]
+            sv = sum((-1 if re.match(r"^(CN_|AMD_.*_DN)", x["code"]) else 1) * x["taxable"] for x in reg["sales"])
+            iv = sum(x["igst"] + x["cgst"] + x["sgst"] + x["cess"] for x in reg["itc"])
+            return say("register", f"{LABEL[reg['type']]} ({reg['vouchers']} vouchers): turnover rows {len(reg['sales'])} value {sv:,.2f}; ITC rows {len(reg['itc'])} ITC {iv:,.2f}", reg["warnings"])
         heads = " || ".join(" | ".join(table_of(sheet_rows(ws))[0]) for ws in wb.worksheets)
         if re.search("deduct|tds", heads) or re.search(r"gstr[\s_-]?7", low):
             agg, warns = gstr7(wb, fy)
@@ -831,7 +846,7 @@ def detect_apply(name, data, fy, d, log):
                 d["IN_GSTR2B"][m] = {**keep, **gg}
             d.setdefault("_twoB", {}).update(inv)
             return say("gstr2b", f"{len(grid)} months" + (f" from summary sheet '{summary}'" if summary else " from invoice list") + (f"; invoices {', '.join(details)}" if details else ""), warns)
-        return say("register", "looks like a register - map it into IN_Books_Sales / IN_Books_ITC (see references/source_mapping.md)")
+        return say("register", "register layout not recognised (needs Date, Particulars/Party, Voucher/Invoice No columns) - map it into IN_Books_Sales / IN_Books_ITC (see references/source_mapping.md)")
     return say("unsupported", "file type not supported")
 
 
